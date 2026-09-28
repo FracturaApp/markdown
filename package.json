@@ -1,0 +1,21 @@
+{
+	"name": "@fractura/markdown",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"main": "src/index.ts",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"scripts": {
+		"build": "bun scripts/build.ts",
+		"build:local": "bun scripts/build.ts --local",
+		"test": "bun scripts/build.ts --local --wasm-only && bun test tests",
+		"test:rust": "cargo test --release",
+		"bench": "bun bench/run.ts",
+		"playground": "bun scripts/playground.ts"
+	},
+	"devDependencies": {
+		"@khanacademy/simple-markdown": "^2.1.4"
+	}
+}

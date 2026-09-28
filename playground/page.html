@@ -1,0 +1,501 @@
+<title>Markdown Parser Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+	rel="stylesheet"
+	href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+/>
+<style>
+	:root {
+		color-scheme: dark;
+		--black: #000000;
+		--raised: #0b0b0b;
+		--line: #1c1c1c;
+		--ink: #e8e8e8;
+		--soft: #9a9a9a;
+		--faint: #5c5c5c;
+		--accent: #6aa8ff;
+		--block: #b4a2ff;
+		--format: #ffab70;
+		--atom: #6ad4c8;
+		--mention: #16223a;
+		--mention-ink: #a9c4ff;
+		--good: #6ad48a;
+		--warn: #e8c060;
+		--bad: #ff6b6b;
+		--mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+		--sans: "Figtree", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+	}
+
+	* {
+		box-sizing: border-box;
+	}
+
+	html,
+	body {
+		height: 100%;
+	}
+
+	body {
+		margin: 0;
+		background: var(--black);
+		color: var(--ink);
+		font: 14px/1.5 var(--sans);
+	}
+
+	.app {
+		display: flex;
+		flex-direction: column;
+		height: 100%;
+		padding-inline: 16px;
+		padding-block: 12px;
+		gap: 10px;
+	}
+
+	.toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+	}
+
+	.timings {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 14px;
+		margin-left: auto;
+		color: var(--faint);
+		font: 12px var(--mono);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.timings b {
+		color: var(--soft);
+		font-weight: 500;
+	}
+
+	.timings b.good {
+		color: var(--good);
+	}
+
+	.timings b.warn {
+		color: var(--warn);
+	}
+
+	.timings b.bad {
+		color: var(--bad);
+	}
+
+	select,
+	button {
+		border: 1px solid var(--line);
+		border-radius: 6px;
+		background: var(--black);
+		color: var(--ink);
+		font: 500 13px/1 var(--sans);
+		padding: 7px 10px;
+		cursor: pointer;
+	}
+
+	button:hover,
+	select:hover {
+		border-color: var(--faint);
+	}
+
+	button[aria-pressed="true"] {
+		border-color: var(--soft);
+	}
+
+	button:focus-visible,
+	select:focus-visible,
+	textarea:focus-visible,
+	input:focus-visible,
+	.ast-row:focus-visible {
+		outline: 1px solid var(--accent);
+		outline-offset: 1px;
+	}
+
+	.error {
+		margin: 0;
+		color: var(--bad);
+		font-size: 13px;
+	}
+
+	.options {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		padding: 12px;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+	}
+
+	.features {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px 16px;
+	}
+
+	.features label {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--soft);
+		font-size: 13px;
+		cursor: pointer;
+	}
+
+	.panes {
+		display: grid;
+		flex: 1;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		gap: 10px;
+		min-height: 0;
+	}
+
+	@media (max-width: 860px) {
+		.panes {
+			grid-template-columns: minmax(0, 1fr);
+			grid-auto-rows: minmax(320px, 1fr);
+		}
+	}
+
+	.pane {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		min-height: 0;
+		border: 1px solid var(--line);
+		border-radius: 8px;
+		background: var(--black);
+	}
+
+	.pane-head {
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		padding: 6px;
+		border-bottom: 1px solid var(--line);
+	}
+
+	.pane-head button {
+		border-color: transparent;
+		color: var(--faint);
+	}
+
+	.pane-head button[aria-selected="true"] {
+		border-color: var(--line);
+		color: var(--ink);
+	}
+
+	.pane-head .copy {
+		margin-left: auto;
+	}
+
+	textarea {
+		display: block;
+		width: 100%;
+		border: 0;
+		background: transparent;
+		color: var(--ink);
+		font: 13.5px/1.6 var(--mono);
+		padding: 12px 14px;
+		resize: none;
+	}
+
+	#source {
+		flex: 1;
+		tab-size: 4;
+	}
+
+	#source::selection {
+		background: #1d3a66;
+	}
+
+	#rules {
+		min-height: 110px;
+		border: 1px solid var(--line);
+		border-radius: 6px;
+		font-size: 12.5px;
+		resize: vertical;
+	}
+
+	.view {
+		flex: 1;
+		overflow: auto;
+		padding: 12px 14px;
+	}
+
+	.bench-result {
+		margin: 0;
+		padding: 8px 14px;
+		border-top: 1px solid var(--line);
+		color: var(--soft);
+		font: 12px/1.6 var(--mono);
+		white-space: pre-wrap;
+	}
+
+	/* Rendered preview */
+	.preview {
+		overflow-wrap: anywhere;
+		line-height: 1.45;
+	}
+
+	.preview .paragraph,
+	.preview .subtext {
+		white-space: pre-wrap;
+	}
+
+	.preview .empty {
+		height: 1.45em;
+	}
+
+	.preview h1,
+	.preview h2,
+	.preview h3 {
+		margin: 4px 0;
+		line-height: 1.25;
+	}
+
+	.preview h1 {
+		font-size: 1.5em;
+	}
+
+	.preview h2 {
+		font-size: 1.25em;
+	}
+
+	.preview h3 {
+		font-size: 1.1em;
+	}
+
+	.preview .subtext {
+		color: var(--soft);
+		font-size: 0.82em;
+	}
+
+	.preview blockquote {
+		margin: 2px 0;
+		padding-left: 12px;
+		border-left: 3px solid #333333;
+	}
+
+	.preview ul,
+	.preview ol {
+		margin: 2px 0;
+		padding-left: 1.5em;
+	}
+
+	.preview code {
+		padding: 0.1em 0.3em;
+		border-radius: 4px;
+		background: #161616;
+		font: 0.88em var(--mono);
+	}
+
+	.preview pre {
+		position: relative;
+		margin: 4px 0;
+		overflow-x: auto;
+		padding: 10px 12px;
+		border: 1px solid var(--line);
+		border-radius: 6px;
+		background: var(--raised);
+		font: 13px/1.5 var(--mono);
+		white-space: pre;
+	}
+
+	.preview pre code {
+		padding: 0;
+		background: none;
+		font-size: inherit;
+	}
+
+	.preview pre .lang {
+		position: absolute;
+		top: 4px;
+		right: 8px;
+		color: var(--faint);
+		font-size: 11px;
+	}
+
+	.preview a {
+		color: var(--accent);
+	}
+
+	.preview .chip {
+		padding: 0 0.25em;
+		border-radius: 4px;
+		background: var(--mention);
+		color: var(--mention-ink);
+		font-weight: 500;
+	}
+
+	.preview .spoiler {
+		border-radius: 4px;
+		background: #2a2a2a;
+		cursor: pointer;
+	}
+
+	.preview .spoiler > * {
+		visibility: hidden;
+	}
+
+	.preview .spoiler.revealed {
+		background: #161616;
+		cursor: auto;
+	}
+
+	.preview .spoiler.revealed > * {
+		visibility: visible;
+	}
+
+	.preview .emoji {
+		font-size: 1.15em;
+	}
+
+	.preview.jumbo .emoji {
+		font-size: 2.6em;
+		line-height: 1.2;
+	}
+
+	.preview table {
+		margin: 4px 0;
+		border-collapse: collapse;
+	}
+
+	.preview th,
+	.preview td {
+		padding: 3px 10px;
+		border: 1px solid #262626;
+	}
+
+	.preview .custom-node {
+		padding: 0 0.2em;
+		border: 1px dashed var(--faint);
+		border-radius: 4px;
+	}
+
+	.preview .timestamp {
+		padding: 0 0.25em;
+		border-radius: 4px;
+		background: #161616;
+	}
+
+	/* AST tree */
+	.ast {
+		font: 12.5px/1.55 var(--mono);
+	}
+
+	.ast ul {
+		margin: 0;
+		padding-left: 14px;
+		border-left: 1px solid var(--line);
+		list-style: none;
+	}
+
+	.ast > ul {
+		padding-left: 0;
+		border: 0;
+	}
+
+	.ast-row {
+		display: flex;
+		align-items: baseline;
+		gap: 8px;
+		padding: 0 6px;
+		border-radius: 4px;
+		cursor: pointer;
+	}
+
+	.ast-row:hover {
+		background: var(--raised);
+	}
+
+	.ast-type.block {
+		color: var(--block);
+	}
+
+	.ast-type.format {
+		color: var(--format);
+	}
+
+	.ast-type.atom {
+		color: var(--atom);
+	}
+
+	.ast-detail {
+		overflow: hidden;
+		color: var(--soft);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.ast-span {
+		margin-left: auto;
+		flex-shrink: 0;
+		color: var(--faint);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.json {
+		margin: 0;
+		color: var(--soft);
+		font: 12.5px/1.5 var(--mono);
+		white-space: pre;
+	}
+</style>
+
+<div class="app">
+	<div class="toolbar">
+		<select id="preset" aria-label="Load an example"></select>
+		<button type="button" id="toggle-options" aria-pressed="false">Options</button>
+		<button type="button" id="bench">Benchmark</button>
+		<button type="button" id="scale" title="Parse the input repeated 1,000 times">×1000</button>
+		<div class="timings" aria-label="Parse timings">
+			<span>last <b id="metric-last">–</b></span>
+			<span>p50 <b id="metric-p50">–</b></span>
+			<span>p95 <b id="metric-p95">–</b></span>
+			<span>p99 <b id="metric-p99">–</b></span>
+			<span><b id="metric-nodes">–</b> nodes</span>
+			<span><b id="metric-size">–</b></span>
+		</div>
+	</div>
+
+	<p class="error" id="status" role="status" hidden></p>
+
+	<div class="options" id="options" hidden>
+		<div class="features" id="features">
+			<label><input type="checkbox" id="positions" checked /> positions</label>
+			<label><input type="checkbox" id="inline-only" /> inline only</label>
+		</div>
+		<textarea id="rules" spellcheck="false" aria-label="Custom rules as JSON"></textarea>
+		<p class="error" id="rules-error" hidden></p>
+	</div>
+
+	<div class="panes">
+		<section class="pane" aria-label="Markdown input">
+			<textarea id="source" spellcheck="false" aria-label="Markdown source"></textarea>
+		</section>
+
+		<section class="pane" aria-label="Parse output">
+			<div class="pane-head" role="tablist">
+				<button type="button" role="tab" id="tab-preview" aria-selected="true">Preview</button>
+				<button type="button" role="tab" id="tab-ast" aria-selected="false">AST</button>
+				<button type="button" role="tab" id="tab-json" aria-selected="false">JSON</button>
+				<button type="button" class="copy" id="copy-json">Copy JSON</button>
+			</div>
+			<div class="view preview" id="view-preview" role="tabpanel" aria-labelledby="tab-preview"></div>
+			<div class="view ast" id="view-ast" role="tabpanel" aria-labelledby="tab-ast" hidden></div>
+			<div class="view" id="view-json" role="tabpanel" aria-labelledby="tab-json" hidden>
+				<pre class="json" id="json"></pre>
+			</div>
+			<p class="bench-result" id="bench-result" hidden></p>
+		</section>
+	</div>
+</div>
+
+<!--WASM-->
+<script>
+	/*APP*/
+</script>

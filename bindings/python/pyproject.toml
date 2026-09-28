@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fractura-markdown"
+version = "0.1.0"
+description = "Python bindings for the Fractura markdown parser"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+packages = ["fractura_markdown"]
+
+[tool.setuptools.package-data]
+fractura_markdown = ["*.so", "*.dylib", "*.dll"]
