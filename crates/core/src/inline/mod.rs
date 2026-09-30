@@ -16,7 +16,7 @@ use crate::ast::{
 	RawNode, Span,
 };
 use crate::chars::{
-	char_len_at, decode_at, find_short, is_emoji_base, is_emoji_modifier, is_punctuation, is_whitespace,
+	char_floor, char_len_at, decode_at, find_short, is_emoji_base, is_emoji_modifier, is_punctuation, is_whitespace,
 	prev_char_start,
 };
 use crate::memo::Forward;
@@ -422,7 +422,7 @@ impl Session<'_> {
 				continue;
 			}
 
-			let limit = line_end.min(position + rule.max_len);
+			let limit = char_floor(self.src(), line_end.min(position + rule.max_len));
 			let window = self.store.text(Span::new(position, limit));
 
 			self.fuel -= (limit - position) as i64;

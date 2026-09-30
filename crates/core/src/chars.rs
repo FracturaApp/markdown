@@ -51,6 +51,16 @@ pub(crate) fn prev_char_start(src: &[u8], index: usize) -> usize {
 	start
 }
 
+/// `index` moved back to the start of the char it falls inside.
+#[inline]
+pub(crate) fn char_floor(src: &[u8], mut index: usize) -> usize {
+	while index < src.len() && src[index] & 0xC0 == 0x80 {
+		index -= 1;
+	}
+
+	index
+}
+
 /// Unicode whitespace: tab, line feed, form feed, carriage return and the
 /// `Zs` category.
 #[inline]

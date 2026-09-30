@@ -4,10 +4,9 @@
  * Call `initMarkdown()` once before parsing; after that `parse` is
  * synchronous.
  */
-import { blockCount, decodeBlock, decodeDocument } from "./decode";
-import { recordParse } from "./stats";
-import { type BlockNode, FEATURES, type InlineNode, type ParseOptions, type RuleSpec } from "./types";
+import { bindParser, type ParserHandle } from "./parser";
 
+export type { LazyDocument, MarkdownParser } from "./parser";
 export { getParseStats, type ParseStats, resetParseStats } from "./stats";
 export * from "./types";
 
@@ -16,11 +15,6 @@ export const MARKDOWN_WASM_FALLBACK_URL = "https://cas.fractura.org/fallbacks/ma
 
 /** Must match `ABI_VERSION` in `crates/ffi/src/lib.rs`. */
 const ABI_VERSION = 2;
-
-const FLAG_INLINE_ONLY = 1 << 0;
-const FLAG_POSITIONS = 1 << 1;
-const UNIT_UTF16 = 1 << 3;
-const ALL_FEATURES = (1 << FEATURES.length) - 1;
 
 /** Past this much WASM memory, the instance is replaced after the parse: WASM memory never shrinks. */
 const MEMORY_LIMIT = 256 * 1024 * 1024;
@@ -200,55 +194,20 @@ const replaceInstance = () => {
 	}
 };
 
-const featureBits = (features: ParseOptions["features"]) => {
-	let bits = ALL_FEATURES;
-
-	if (features) {
-		for (let index = 0; index < FEATURES.length; index++) {
-			if (features[FEATURES[index]!] === false) {
-				bits &= ~(1 << index);
-			}
-		}
-	}
-
-	return bits;
-};
-
-/** A parse result whose blocks are turned into objects only when read. */
-export interface LazyDocument {
-	/** Number of top-level blocks. */
-	readonly length: number;
-	/** Top-level block `index`, decoded on first access. */
-	block(index: number): BlockNode;
-	/** Every top-level block. */
-	blocks(): BlockNode[];
-}
-
-export interface MarkdownParser {
-	/** Custom rule names, as they appear in custom nodes' `value.rule`. */
-	readonly ruleNames: readonly string[];
-	parse(content: string, options?: ParseOptions): BlockNode[];
-	/** Parses without block syntax: headings, lists, quotes and blank lines stay text. */
-	parseInline(content: string, options?: ParseOptions): InlineNode[];
-	/**
-	 * Parses, but builds each top-level block's objects only when it is read.
-	 * For very large content rendered a part at a time.
-	 */
-	parseLazy(content: string, options?: ParseOptions): LazyDocument;
-	/** Frees the native parser. The object must not be used afterwards. */
-	dispose(): void;
-}
-
-/** A parser with extra syntax. Throws when a rule spec is invalid. */
-export const createParser = (rules: RuleSpec[] = []): MarkdownParser => {
-	const spec = rules.length > 0 ? encoder.encode(JSON.stringify(rules)) : new Uint8Array(0);
+/** A native parser in the module, recreated after the module is replaced. */
+const createHandle = (rules: string): ParserHandle => {
+	const spec = encoder.encode(rules);
 	let handle = 0;
 	let handleGeneration = -1;
 	let names: string[] = [];
+	let disposed = false;
 
-	/** Creates the native parser, again after the module was restarted. */
 	const connect = (): number => {
 		const exports = ready();
+
+		if (disposed) {
+			throw new Error("Markdown parser was disposed");
+		}
 
 		if (handleGeneration === generation) {
 			return handle;
@@ -285,82 +244,48 @@ export const createParser = (rules: RuleSpec[] = []): MarkdownParser => {
 		return handle;
 	};
 
-	/** Parses into the module's output buffers and hands them to `read`. */
-	const run = <T>(
-		content: string,
-		options: ParseOptions | undefined,
-		inlineOnly: boolean,
-		read: (words: Uint32Array, strings: string) => T,
-	): T => {
-		const started = performance.now();
-		const parser = connect();
-		const exports = ready();
-		let result: T;
-
-		try {
-			const length = writeInput(exports, content);
-			const flags = UNIT_UTF16 | (options?.positions ? FLAG_POSITIONS : 0) | (inlineOnly ? FLAG_INLINE_ONLY : 0);
-			const limits = (options?.maxListDepth ?? 0) | ((options?.maxInlineDepth ?? 0) << 8);
-			const status = exports.fmd_parse(parser, inputPointer, length, featureBits(options?.features), flags, limits);
-
-			if (status !== 0) {
-				throw new Error(`Markdown parse failed: ${lastError(exports)}`);
-			}
-
-			const words = new Uint32Array(
-				exports.memory.buffer,
-				exports.fmd_result_words(parser) >>> 0,
-				exports.fmd_result_words_len(parser) >>> 0,
-			);
-			const strings = readUtf8(
-				exports,
-				exports.fmd_result_strings(parser) >>> 0,
-				exports.fmd_result_strings_len(parser) >>> 0,
-			);
-
-			result = read(words, strings);
-		} catch (error) {
-			if (error instanceof WebAssembly.RuntimeError) {
-				replaceInstance();
-			}
-
-			throw error;
-		} finally {
-			if (wasm === exports && exports.memory.buffer.byteLength > MEMORY_LIMIT) {
-				replaceInstance();
-			}
-		}
-
-		recordParse(performance.now() - started, content.length);
-
-		return result;
-	};
-
 	connect();
 
 	return {
 		get ruleNames() {
 			return names;
 		},
-		parse: (content, options) =>
-			run(content, options, false, (words, strings) => decodeDocument(words, strings, names)),
-		parseInline: (content, options) => {
-			const [paragraph] = run(content, options, true, (words, strings) => decodeDocument(words, strings, names));
+		parse: (content, features, flags, limits) => {
+			const parser = connect();
+			const exports = ready();
 
-			return paragraph?.type === "paragraph" ? paragraph.value : [];
-		},
-		parseLazy: (content, options) => {
-			// The module reuses its output buffers, so the result is copied out.
-			const [words, strings] = run(content, options, false, (words, strings) => [words.slice(), strings] as const);
-			const ruleNames = names;
-			const decoded = new Array<BlockNode | undefined>(blockCount(words));
-			const block = (index: number) => (decoded[index] ??= decodeBlock(words, strings, ruleNames, index));
+			try {
+				const length = writeInput(exports, content);
+				const status = exports.fmd_parse(parser, inputPointer, length, features, flags, limits);
 
-			return {
-				length: decoded.length,
-				block,
-				blocks: () => Array.from({ length: decoded.length }, (_, index) => block(index)),
-			};
+				if (status !== 0) {
+					throw new Error(`Markdown parse failed: ${lastError(exports)}`);
+				}
+
+				// A replaced instance leaves these views on the old memory, which stays readable.
+				return {
+					words: new Uint32Array(
+						exports.memory.buffer,
+						exports.fmd_result_words(parser) >>> 0,
+						exports.fmd_result_words_len(parser) >>> 0,
+					),
+					strings: readUtf8(
+						exports,
+						exports.fmd_result_strings(parser) >>> 0,
+						exports.fmd_result_strings_len(parser) >>> 0,
+					),
+				};
+			} catch (error) {
+				if (error instanceof WebAssembly.RuntimeError) {
+					replaceInstance();
+				}
+
+				throw error;
+			} finally {
+				if (wasm === exports && exports.memory.buffer.byteLength > MEMORY_LIMIT) {
+					replaceInstance();
+				}
+			}
 		},
 		dispose: () => {
 			if (wasm && handleGeneration === generation && handle) {
@@ -369,22 +294,9 @@ export const createParser = (rules: RuleSpec[] = []): MarkdownParser => {
 
 			handle = 0;
 			handleGeneration = -1;
+			disposed = true;
 		},
 	};
 };
 
-let defaultParser: MarkdownParser | null = null;
-
-const getDefaultParser = () => (defaultParser ??= createParser());
-
-/** Parses markdown into blocks with the built-in syntax. */
-export const parse = (content: string, options?: ParseOptions): BlockNode[] =>
-	getDefaultParser().parse(content, options);
-
-/** Parses markdown, building each top-level block's objects only when it is read. */
-export const parseLazy = (content: string, options?: ParseOptions): LazyDocument =>
-	getDefaultParser().parseLazy(content, options);
-
-/** Parses markdown as a single run of inline content. */
-export const parseInline = (content: string, options?: ParseOptions): InlineNode[] =>
-	getDefaultParser().parseInline(content, options);
+export const { createParser, parse, parseInline, parseLazy } = bindParser(createHandle);

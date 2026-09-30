@@ -10,6 +10,7 @@ const MAX_ID_DIGITS: usize = 20;
 const MAX_EMOJI_NAME: usize = 32;
 const MAX_COMMAND_PART: usize = 32;
 const MAX_URL_LEN: usize = 4096;
+const MAX_TITLE_LEN: usize = 1024;
 const MAX_LANG_LEN: usize = 32;
 /// Largest |seconds| a JS `Date` can represent.
 const MAX_TIMESTAMP: u64 = 8_640_000_000_000;
@@ -453,7 +454,11 @@ pub(crate) fn link_destination(src: &[u8], open_paren: usize, line_end: usize) -
 
 		((start, cursor), cursor)
 	};
-	let close = skip_byte(src, after, line_end, b' ');
+	let mut close = skip_byte(src, after, line_end, b' ');
+
+	if close > after && close < line_end && matches!(src[close], b'"' | b'\'') {
+		close = link_title_end(src, close, line_end)?;
+	}
 
 	if close >= line_end || src[close] != b')' {
 		return None;
@@ -464,6 +469,20 @@ pub(crate) fn link_destination(src: &[u8], open_paren: usize, line_end: usize) -
 		|| src[url.0..scheme_end].eq_ignore_ascii_case(b"https://");
 
 	(is_web && scheme_end < url.1).then_some((close + 1, url))
+}
+
+/// Skips a quoted title after a link destination; titles aren't kept. The
+/// title ends at the first matching quote followed by the closing paren, so
+/// it may contain that quote. Returns the closing paren's position.
+fn link_title_end(src: &[u8], open_quote: usize, line_end: usize) -> Option<usize> {
+	let quote = src[open_quote];
+	let limit = line_end.min(open_quote + MAX_TITLE_LEN);
+
+	(open_quote + 1..limit).find_map(|cursor| {
+		let close = skip_byte(src, cursor + 1, line_end, b' ');
+
+		(src[cursor] == quote && close < line_end && src[close] == b')').then_some(close)
+	})
 }
 
 #[cfg(test)]
@@ -519,7 +538,7 @@ mod tests {
 		assert_eq!(destination("( https://x.com/(a) )"), Some((21, "https://x.com/(a)")));
 		assert_eq!(destination("(<https://x.com/a b>)"), Some((21, "https://x.com/a b")));
 		assert_eq!(destination("(javascript:alert(1))"), None);
-		assert_eq!(destination("(https://x.com \"title\")"), None);
+		assert_eq!(destination("(https://x.com \"title\")"), Some((23, "https://x.com")));
 		assert_eq!(destination("(https://)"), None);
 	}
 }

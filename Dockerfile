@@ -35,9 +35,10 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 FROM wasm-build AS build
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
 	--mount=type=cache,target=/src/target \
-	cargo build --locked -p fractura-markdown-ffi --release \
-	&& mkdir -p /out/native \
-	&& cp target/release/libfractura_markdown_ffi.so /out/native/libfractura_markdown.so
+	cargo build --locked -p fractura-markdown-ffi -p fractura-markdown-node --release \
+	&& mkdir -p /out/native /out/node \
+	&& cp target/release/libfractura_markdown_ffi.so /out/native/libfractura_markdown.so \
+	&& cp target/release/libfractura_markdown_node.so /out/node/fractura_markdown.node
 COPY include/fractura_markdown.h /out/include/
 
 FROM build AS test

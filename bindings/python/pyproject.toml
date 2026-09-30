@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=70.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -10,6 +10,3 @@ requires-python = ">=3.10"
 
 [tool.setuptools]
 packages = ["fractura_markdown"]
-
-[tool.setuptools.package-data]
-fractura_markdown = ["*.so", "*.dylib", "*.dll"]

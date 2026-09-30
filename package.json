@@ -5,17 +5,42 @@
 	"type": "module",
 	"main": "src/index.ts",
 	"exports": {
-		".": "./src/index.ts"
+		".": {
+			"react-native": "./src/react-native.ts",
+			"default": "./src/index.ts"
+		},
+		"./node": "./src/node.ts"
 	},
 	"scripts": {
 		"build": "bun scripts/build.ts",
 		"build:local": "bun scripts/build.ts --local",
-		"test": "bun scripts/build.ts --local --wasm-only && bun test tests",
+		"build:ios": "bun scripts/build-mobile.ts ios",
+		"build:android": "bun scripts/build-mobile.ts android",
+		"test": "bun scripts/build.ts --local && bun test tests",
 		"test:rust": "cargo test --release",
 		"bench": "bun bench/run.ts",
 		"playground": "bun scripts/playground.ts"
 	},
 	"devDependencies": {
-		"@khanacademy/simple-markdown": "^2.1.4"
+		"@khanacademy/simple-markdown": "^2.1.4",
+		"react-native": "0.87.1"
+	},
+	"peerDependencies": {
+		"react-native": ">=0.87"
+	},
+	"peerDependenciesMeta": {
+		"react-native": {
+			"optional": true
+		}
+	},
+	"codegenConfig": {
+		"name": "FracturaMarkdownSpec",
+		"type": "modules",
+		"jsSrcsDir": "src/react-native",
+		"ios": {
+			"modulesProvider": {
+				"FracturaMarkdown": "FracturaMarkdownProvider"
+			}
+		}
 	}
 }

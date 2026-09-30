@@ -1,5 +1,6 @@
 //! C ABI for `fractura-markdown`, shared by the native library and the WASM
-//! module. See `include/fractura_markdown.h` for the contract.
+//! module. See `include/fractura_markdown.h` for the contract. [`FmdParser`]
+//! is the same interface for Rust hosts such as the Node addon.
 //!
 //! A parser handle owns its output buffers: each parse overwrites them, and
 //! the pointers returned by the `fmd_result_*` functions stay valid until the
@@ -28,6 +29,77 @@ pub struct FmdParser {
 	document: Document,
 	binary: BinaryOutput,
 	json: String,
+}
+
+impl FmdParser {
+	/// `spec` is a JSON rule spec (an object or array), or empty for the
+	/// built-in syntax only.
+	pub fn new(spec: &str) -> Result<FmdParser, String> {
+		let parser = if spec.is_empty() {
+			Parser::new()
+		} else {
+			let mut builder = Parser::builder();
+
+			builder.spec(spec).map_err(|error| error.to_string())?;
+			builder.build()
+		};
+
+		Ok(FmdParser { parser, document: Document::default(), binary: BinaryOutput::default(), json: String::new() })
+	}
+
+	/// Custom rule names, which the binary format references by index.
+	pub fn rule_names(&self) -> &[String] {
+		self.parser.rule_names()
+	}
+
+	/// Parses `text` into this handle's output buffers. `features`, `flags`
+	/// and `limits` are packed as described on [`fmd_parse`].
+	pub fn parse(&mut self, text: &str, features: u32, flags: u32, limits: u32) -> Result<(), &'static str> {
+		let defaults = Options::default();
+		let list_depth = (limits & 0xFF) as u8;
+		let inline_depth = ((limits >> 8) & 0xFFFF) as u16;
+		let options = Options {
+			features: Features::from_bits(features),
+			inline_only: flags & FLAG_INLINE_ONLY != 0,
+			max_list_depth: if list_depth == 0 { defaults.max_list_depth } else { list_depth },
+			max_inline_depth: if inline_depth == 0 { defaults.max_inline_depth } else { inline_depth },
+			positions: flags & FLAG_POSITIONS != 0,
+		};
+		let unit = match (flags >> UNIT_SHIFT) & 0b11 {
+			1 => OffsetUnit::Utf16,
+			2 => OffsetUnit::Chars,
+			_ => OffsetUnit::Bytes,
+		};
+		let outcome = catch_unwind(AssertUnwindSafe(|| {
+			self.parser.parse_into(text, &options, &mut self.document);
+
+			if flags & FLAG_JSON != 0 {
+				self.json = self.document.to_json(text, options.positions.then_some(unit));
+			} else {
+				self.document.encode_binary(text, unit, options.positions, &mut self.binary);
+			}
+		}));
+
+		outcome.map_err(|_| {
+			self.document = Document::default();
+			"panic while parsing"
+		})
+	}
+
+	/// The binary result's word stream.
+	pub fn words(&self) -> &[u32] {
+		&self.binary.words
+	}
+
+	/// The binary result's string table (UTF-8).
+	pub fn strings(&self) -> &[u8] {
+		&self.binary.strings
+	}
+
+	/// The result of a parse with [`FLAG_JSON`].
+	pub fn json(&self) -> &str {
+		&self.json
+	}
 }
 
 thread_local! {
@@ -82,25 +154,14 @@ pub unsafe extern "C" fn fmd_free(ptr: *mut u8, len: usize) {
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fmd_parser_new(rules: *const u8, rules_len: usize) -> *mut FmdParser {
 	let spec = unsafe { bytes(rules, rules_len) };
-	let built = catch_unwind(|| -> Result<Parser, String> {
-		if spec.is_empty() {
-			return Ok(Parser::new());
-		}
-
+	let built = catch_unwind(|| {
 		let spec = std::str::from_utf8(spec).map_err(|_| "rules are not valid UTF-8".to_owned())?;
-		let mut builder = Parser::builder();
 
-		builder.spec(spec).map_err(|error| error.to_string())?;
-		Ok(builder.build())
+		FmdParser::new(spec)
 	});
 
 	match built {
-		Ok(Ok(parser)) => Box::into_raw(Box::new(FmdParser {
-			parser,
-			document: Document::default(),
-			binary: BinaryOutput::default(),
-			json: String::new(),
-		})),
+		Ok(Ok(parser)) => Box::into_raw(Box::new(parser)),
 		Ok(Err(message)) => {
 			set_error(message);
 			std::ptr::null_mut()
@@ -145,37 +206,10 @@ pub unsafe extern "C" fn fmd_parse(
 		set_error("input is not valid UTF-8");
 		return STATUS_INVALID_UTF8;
 	};
-	let defaults = Options::default();
-	let list_depth = (limits & 0xFF) as u8;
-	let inline_depth = ((limits >> 8) & 0xFFFF) as u16;
-	let options = Options {
-		features: Features::from_bits(features),
-		inline_only: flags & FLAG_INLINE_ONLY != 0,
-		max_list_depth: if list_depth == 0 { defaults.max_list_depth } else { list_depth },
-		max_inline_depth: if inline_depth == 0 { defaults.max_inline_depth } else { inline_depth },
-		positions: flags & FLAG_POSITIONS != 0,
-	};
-	let unit = match (flags >> UNIT_SHIFT) & 0b11 {
-		1 => OffsetUnit::Utf16,
-		2 => OffsetUnit::Chars,
-		_ => OffsetUnit::Bytes,
-	};
-	let positions = flags & FLAG_POSITIONS != 0;
-	let outcome = catch_unwind(AssertUnwindSafe(|| {
-		handle.parser.parse_into(text, &options, &mut handle.document);
-
-		if flags & FLAG_JSON != 0 {
-			handle.json = handle.document.to_json(text, positions.then_some(unit));
-		} else {
-			handle.document.encode_binary(text, unit, positions, &mut handle.binary);
-		}
-	}));
-
-	match outcome {
+	match handle.parse(text, features, flags, limits) {
 		Ok(()) => STATUS_OK,
-		Err(_) => {
-			handle.document = Document::default();
-			set_error("panic while parsing");
+		Err(message) => {
+			set_error(message);
 			STATUS_PANIC
 		}
 	}
@@ -185,42 +219,42 @@ pub unsafe extern "C" fn fmd_parse(
 /// `parser` must be a live handle.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fmd_result_words(parser: *const FmdParser) -> *const u32 {
-	unsafe { parser.as_ref() }.map_or(std::ptr::null(), |handle| handle.binary.words.as_ptr())
+	unsafe { parser.as_ref() }.map_or(std::ptr::null(), |handle| handle.words().as_ptr())
 }
 
 /// # Safety
 /// `parser` must be a live handle.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fmd_result_words_len(parser: *const FmdParser) -> usize {
-	unsafe { parser.as_ref() }.map_or(0, |handle| handle.binary.words.len())
+	unsafe { parser.as_ref() }.map_or(0, |handle| handle.words().len())
 }
 
 /// # Safety
 /// `parser` must be a live handle.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fmd_result_strings(parser: *const FmdParser) -> *const u8 {
-	unsafe { parser.as_ref() }.map_or(std::ptr::null(), |handle| handle.binary.strings.as_ptr())
+	unsafe { parser.as_ref() }.map_or(std::ptr::null(), |handle| handle.strings().as_ptr())
 }
 
 /// # Safety
 /// `parser` must be a live handle.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fmd_result_strings_len(parser: *const FmdParser) -> usize {
-	unsafe { parser.as_ref() }.map_or(0, |handle| handle.binary.strings.len())
+	unsafe { parser.as_ref() }.map_or(0, |handle| handle.strings().len())
 }
 
 /// # Safety
 /// `parser` must be a live handle.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fmd_result_json(parser: *const FmdParser) -> *const u8 {
-	unsafe { parser.as_ref() }.map_or(std::ptr::null(), |handle| handle.json.as_ptr())
+	unsafe { parser.as_ref() }.map_or(std::ptr::null(), |handle| handle.json().as_ptr())
 }
 
 /// # Safety
 /// `parser` must be a live handle.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fmd_result_json_len(parser: *const FmdParser) -> usize {
-	unsafe { parser.as_ref() }.map_or(0, |handle| handle.json.len())
+	unsafe { parser.as_ref() }.map_or(0, |handle| handle.json().len())
 }
 
 /// Number of custom rules, which the binary format references by index.
@@ -229,7 +263,7 @@ pub unsafe extern "C" fn fmd_result_json_len(parser: *const FmdParser) -> usize 
 /// `parser` must be a live handle.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fmd_parser_rule_count(parser: *const FmdParser) -> usize {
-	unsafe { parser.as_ref() }.map_or(0, |handle| handle.parser.rule_names().len())
+	unsafe { parser.as_ref() }.map_or(0, |handle| handle.rule_names().len())
 }
 
 /// Name of custom rule `index` (UTF-8, not NUL-terminated); length in `len`.
@@ -238,7 +272,7 @@ pub unsafe extern "C" fn fmd_parser_rule_count(parser: *const FmdParser) -> usiz
 /// `parser` must be a live handle and `len` writable.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn fmd_parser_rule_name(parser: *const FmdParser, index: usize, len: *mut usize) -> *const u8 {
-	let name = unsafe { parser.as_ref() }.and_then(|handle| handle.parser.rule_names().get(index));
+	let name = unsafe { parser.as_ref() }.and_then(|handle| handle.rule_names().get(index));
 
 	if let Some(len) = unsafe { len.as_mut() } {
 		*len = name.map_or(0, |name| name.len());

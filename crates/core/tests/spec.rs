@@ -427,6 +427,15 @@ mod links {
 	}
 
 	#[test]
+	fn masked_links_drop_titles() {
+		inline(r#"[a](https://x.com "hi")"#, &[masked("https://x.com", &[text("a")])]);
+		inline("[a](https://x.com 'hi' )", &[masked("https://x.com", &[text("a")])]);
+		inline(r#"[a](<https://x.com> "say "hi"")"#, &[masked("https://x.com", &[text("a")])]);
+		inline(r#"[a](https://x.com"hi")"#, &[masked(r#"https://x.com"hi""#, &[text("a")])]);
+		inline(r#"[a](https://x.com "hi)"#, &[text("[a]("), url("url", "https://x.com"), text(r#" "hi)"#)]);
+	}
+
+	#[test]
 	fn masked_links_reject_unsafe_or_misleading_targets() {
 		inline("[a](javascript:alert(1))", &[text("[a](javascript:alert(1))")]);
 		inline("[a](steam://run/1)", &[text("[a]("), url("url", "steam://run/1"), text(")")]);

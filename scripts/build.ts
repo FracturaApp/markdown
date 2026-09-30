@@ -3,13 +3,14 @@
  *
  *   bun scripts/build.ts            build in Docker (no local Rust toolchain needed)
  *   bun scripts/build.ts --local    build with the local cargo toolchain
- *   --wasm-only                     skip the native library
+ *   --wasm-only                     skip the native library and Node addon
  *
- * Outputs dist/parser.wasm and dist/native/libfractura_markdown.{so,dylib}.
+ * Outputs dist/parser.wasm, dist/native/libfractura_markdown.{so,dylib,dll}
+ * and dist/node/fractura_markdown.node.
  */
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const root = join(import.meta.dir, "..");
 const dist = join(root, "dist");
@@ -66,21 +67,21 @@ const buildLocal = () => {
 		return;
 	}
 
-	run("cargo", ["build", "-p", "fractura-markdown-ffi", "--release"]);
-
-	const native = join(dist, "native");
-
-	mkdirSync(native, { recursive: true });
+	run("cargo", ["build", "-p", "fractura-markdown-ffi", "-p", "fractura-markdown-node", "--release"]);
 
 	for (const [file, target] of [
-		["libfractura_markdown_ffi.so", "libfractura_markdown.so"],
-		["libfractura_markdown_ffi.dylib", "libfractura_markdown.dylib"],
-		["fractura_markdown_ffi.dll", "fractura_markdown.dll"],
+		["libfractura_markdown_ffi.so", "native/libfractura_markdown.so"],
+		["libfractura_markdown_ffi.dylib", "native/libfractura_markdown.dylib"],
+		["fractura_markdown_ffi.dll", "native/fractura_markdown.dll"],
+		["libfractura_markdown_node.so", "node/fractura_markdown.node"],
+		["libfractura_markdown_node.dylib", "node/fractura_markdown.node"],
+		["fractura_markdown_node.dll", "node/fractura_markdown.node"],
 	] as const) {
 		const source = join(root, "target/release", file);
 
 		if (existsSync(source)) {
-			copyFileSync(source, join(native, target));
+			mkdirSync(dirname(join(dist, target)), { recursive: true });
+			copyFileSync(source, join(dist, target));
 		}
 	}
 };

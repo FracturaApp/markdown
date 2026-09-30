@@ -12,6 +12,7 @@ import {
 	parseLazy,
 	type RuleSpec,
 } from "../src";
+import { CASES } from "./cases";
 
 const wasmPath = join(import.meta.dir, "../dist/parser.wasm");
 
@@ -57,23 +58,6 @@ const referenceJson = (content: string, rules: RuleSpec[] = [], positions = fals
 	return JSON.parse(json);
 };
 
-const CASES = [
-	"",
-	"plain",
-	"**b** *i* __u__ ~~s~~ ||sp|| `c`",
-	"### -# hi\n-# ### hi",
-	"> quote **x**\n> more\n\n>>> rest\nof it",
-	"- a\n  - b\n- c\n\n3. x\n4. y",
-	"```js\nconst a = 1;\n```\nafter",
-	"[link *x*](https://x.com) <https://y.com> https://z.com/a_(b).",
-	"<@1> <@&2> <#3> </ban user:5> @everyone @here",
-	"<:wave:1> <a:dance:2> 👋🏽 👨‍👩‍👧 ©️ é",
-	"<t:1700000000:R> <t:-5>",
-	"\\*esc\\* ¯\\_(ツ)_/¯",
-	"𝔘𝔫𝔦𝔠𝔬𝔡𝔢 **𝔟𝔬𝔩𝔡** 😀\n> 😀 *é*",
-	"| a | **é** | c |\n|:--|:-:|--:|\n| 1 | `x\\|y` |\n| | 😀 | 3 | 4\nafter",
-	"> h | 😀\n> -|-\n> x | y",
-];
 
 beforeAll(async () => {
 	const bytes = await Bun.file(wasmPath).arrayBuffer();
@@ -183,8 +167,21 @@ describe("api", () => {
 		expect(parseInline("# a\n- b")).toEqual([{ type: "text", value: "# a\n- b" }]);
 	});
 
-	test("invalid rules throw", () => {
+	test("invalid rules and disposed parsers throw", () => {
 		expect(() => createParser([{ name: "bold", kind: "delimiter", delimiter: "==" }])).toThrow(/bold/);
+
+		const parser = createParser();
+
+		parser.dispose();
+		expect(() => parser.parse("a")).toThrow(/disposed/);
+	});
+
+	test("out-of-range depth limits throw", () => {
+		expect(() => parse("a", { maxListDepth: 256 })).toThrow(RangeError);
+		expect(() => parse("a", { maxListDepth: 0 })).toThrow(RangeError);
+		expect(() => parse("a", { maxInlineDepth: 65_536 })).toThrow(RangeError);
+		expect(() => parse("a", { maxInlineDepth: 1.5 })).toThrow(RangeError);
+		expect(parse("a", { maxListDepth: 255, maxInlineDepth: 65_535 })).toHaveLength(1);
 	});
 
 	test("large input reuses and grows the input buffer", () => {

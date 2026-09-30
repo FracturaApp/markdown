@@ -138,6 +138,26 @@ fn random_soup_never_panics_and_keeps_spans_inside_the_input() {
 	}
 }
 
+#[test]
+fn custom_rule_windows_end_on_char_boundaries() {
+	let mut builder = Parser::builder();
+
+	builder
+		.spec(r#"{"name": "tag", "kind": "inline", "pattern": "\\{\\{(.+?)\\}\\}", "content": 1, "maxLength": 4}"#)
+		.unwrap();
+
+	let parser = builder.build();
+
+	for input in ["{{😀}}", "{{é}}", "{😀", "{{\u{10FFFF}"] {
+		let doc = parser.parse(input, &Options { positions: true, ..Options::default() });
+		let whole = 0..input.len();
+
+		for block in doc.children() {
+			check_spans(block, input, &whole);
+		}
+	}
+}
+
 fn depth(node: NodeRef<'_>) -> usize {
 	1 + node.children().map(depth).max().unwrap_or(0)
 }
@@ -204,6 +224,7 @@ fn worst_cases_scale_linearly() {
 		("empty links", "[]("),
 		("link text", "[a](b "),
 		("unclosed destinations", "[a](https://x.com/("),
+		("unclosed titles", "[a](https://x.com \""),
 		("angle", "<@"),
 		("autolink starts", "<https://"),
 		("url schemes", "http://"),
