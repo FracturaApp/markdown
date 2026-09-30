@@ -39,16 +39,7 @@ const run = (command: string, args: string[]) => {
 /** Builds the C ABI as a static library for `target`; returns its path. */
 const buildStaticLibrary = (target: string) => {
 	run("rustup", ["target", "add", target]);
-	run("cargo", [
-		"rustc",
-		"-p",
-		"fractura-markdown-ffi",
-		"--release",
-		"--target",
-		target,
-		"--crate-type",
-		"staticlib",
-	]);
+	run("cargo", ["rustc", "-p", "fractura-markdown-ffi", "--release", "--target", target, "--crate-type", "staticlib"]);
 
 	return join(root, "target", target, "release/libfractura_markdown_ffi.a");
 };

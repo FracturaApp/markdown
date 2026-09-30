@@ -58,7 +58,6 @@ const referenceJson = (content: string, rules: RuleSpec[] = [], positions = fals
 	return JSON.parse(json);
 };
 
-
 beforeAll(async () => {
 	const bytes = await Bun.file(wasmPath).arrayBuffer();
 
