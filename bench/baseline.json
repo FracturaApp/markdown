@@ -29,7 +29,12 @@
 			"native/dense/parse+encode+pos": { "p50": 62541.683, "p95": 63927.395, "p99": 63927.395, "samples": 10 },
 			"native/path-unclosed-bold/parse": { "p50": 13163.494, "p95": 13427.929, "p99": 13479.295, "samples": 38 },
 			"native/path-unclosed-bold/parse+encode": { "p50": 13293.788, "p95": 13858.465, "p99": 14218.567, "samples": 38 },
-			"native/path-unclosed-bold/parse+encode+pos": { "p50": 13364.711, "p95": 13713.302, "p99": 13838.787, "samples": 38 },
+			"native/path-unclosed-bold/parse+encode+pos": {
+				"p50": 13364.711,
+				"p95": 13713.302,
+				"p99": 13838.787,
+				"samples": 38
+			},
 			"native/path-stars/parse": { "p50": 702.073, "p95": 1244.689, "p99": 1473.366, "samples": 647 },
 			"native/path-stars/parse+encode": { "p50": 722.952, "p95": 783.876, "p99": 1028.884, "samples": 680 },
 			"native/path-stars/parse+encode+pos": { "p50": 740.777, "p95": 808.011, "p99": 842.847, "samples": 667 },
@@ -46,23 +51,68 @@
 			"native/path-backticks/parse+encode": { "p50": 2407.644, "p95": 2448.872, "p99": 2565.871, "samples": 208 },
 			"native/path-backticks/parse+encode+pos": { "p50": 2434.975, "p95": 2518.191, "p99": 2837.037, "samples": 204 },
 			"native/path-backtick-ladder/parse": { "p50": 9077.811, "p95": 9406.386, "p99": 9446.69, "samples": 55 },
-			"native/path-backtick-ladder/parse+encode": { "p50": 12437.306, "p95": 12646.127, "p99": 12947.249, "samples": 41 },
-			"native/path-backtick-ladder/parse+encode+pos": { "p50": 16574.635, "p95": 17014.968, "p99": 17640.469, "samples": 31 },
+			"native/path-backtick-ladder/parse+encode": {
+				"p50": 12437.306,
+				"p95": 12646.127,
+				"p99": 12947.249,
+				"samples": 41
+			},
+			"native/path-backtick-ladder/parse+encode+pos": {
+				"p50": 16574.635,
+				"p95": 17014.968,
+				"p99": 17640.469,
+				"samples": 31
+			},
 			"native/path-open-brackets/parse": { "p50": 20633.276, "p95": 21515.839, "p99": 22130.067, "samples": 25 },
 			"native/path-open-brackets/parse+encode": { "p50": 20571.612, "p95": 21207.932, "p99": 21391.916, "samples": 25 },
-			"native/path-open-brackets/parse+encode+pos": { "p50": 20648.044, "p95": 21140.917, "p99": 21161.666, "samples": 25 },
+			"native/path-open-brackets/parse+encode+pos": {
+				"p50": 20648.044,
+				"p95": 21140.917,
+				"p99": 21161.666,
+				"samples": 25
+			},
 			"native/path-bracket-paren/parse": { "p50": 4755.626, "p95": 5134.936, "p99": 5633.068, "samples": 105 },
 			"native/path-bracket-paren/parse+encode": { "p50": 4774.572, "p95": 4876.372, "p99": 4900.257, "samples": 106 },
-			"native/path-bracket-paren/parse+encode+pos": { "p50": 4719.428, "p95": 4883.155, "p99": 4968.585, "samples": 107 },
+			"native/path-bracket-paren/parse+encode+pos": {
+				"p50": 4719.428,
+				"p95": 4883.155,
+				"p99": 4968.585,
+				"samples": 107
+			},
 			"native/path-link-destinations/parse": { "p50": 11097.179, "p95": 11664.871, "p99": 12942.28, "samples": 45 },
-			"native/path-link-destinations/parse+encode": { "p50": 11231.34, "p95": 12064.459, "p99": 13051.925, "samples": 45 },
-			"native/path-link-destinations/parse+encode+pos": { "p50": 11237.41, "p95": 11637.57, "p99": 12248.432, "samples": 45 },
+			"native/path-link-destinations/parse+encode": {
+				"p50": 11231.34,
+				"p95": 12064.459,
+				"p99": 13051.925,
+				"samples": 45
+			},
+			"native/path-link-destinations/parse+encode+pos": {
+				"p50": 11237.41,
+				"p95": 11637.57,
+				"p99": 12248.432,
+				"samples": 45
+			},
 			"native/path-angle-mentions/parse": { "p50": 28146.182, "p95": 28674.62, "p99": 28674.62, "samples": 18 },
 			"native/path-angle-mentions/parse+encode": { "p50": 28209.86, "p95": 29015.688, "p99": 29015.688, "samples": 18 },
-			"native/path-angle-mentions/parse+encode+pos": { "p50": 28209.329, "p95": 28664.852, "p99": 28664.852, "samples": 18 },
+			"native/path-angle-mentions/parse+encode+pos": {
+				"p50": 28209.329,
+				"p95": 28664.852,
+				"p99": 28664.852,
+				"samples": 18
+			},
 			"native/path-autolink-starts/parse": { "p50": 15570.858, "p95": 16003.577, "p99": 16900.766, "samples": 32 },
-			"native/path-autolink-starts/parse+encode": { "p50": 15704.868, "p95": 16290.504, "p99": 16641.421, "samples": 32 },
-			"native/path-autolink-starts/parse+encode+pos": { "p50": 15567.871, "p95": 16116.258, "p99": 16229.199, "samples": 32 },
+			"native/path-autolink-starts/parse+encode": {
+				"p50": 15704.868,
+				"p95": 16290.504,
+				"p99": 16641.421,
+				"samples": 32
+			},
+			"native/path-autolink-starts/parse+encode+pos": {
+				"p50": 15567.871,
+				"p95": 16116.258,
+				"p99": 16229.199,
+				"samples": 32
+			},
 			"native/path-url-schemes/parse": { "p50": 4697.858, "p95": 4761.236, "p99": 4784.129, "samples": 107 },
 			"native/path-url-schemes/parse+encode": { "p50": 4761.016, "p95": 4907.79, "p99": 4974.395, "samples": 105 },
 			"native/path-url-schemes/parse+encode+pos": { "p50": 4780.191, "p95": 4836.868, "p99": 5064.423, "samples": 105 },
@@ -77,19 +127,44 @@
 			"native/path-fences/parse+encode+pos": { "p50": 21419.418, "p95": 33908.471, "p99": 35271.079, "samples": 22 },
 			"native/path-fence-lines/parse": { "p50": 14630.508, "p95": 16814.403, "p99": 17321.09, "samples": 34 },
 			"native/path-fence-lines/parse+encode": { "p50": 17515.866, "p95": 17913.409, "p99": 18044.124, "samples": 29 },
-			"native/path-fence-lines/parse+encode+pos": { "p50": 21854.582, "p95": 22019.621, "p99": 22429.556, "samples": 23 },
+			"native/path-fence-lines/parse+encode+pos": {
+				"p50": 21854.582,
+				"p95": 22019.621,
+				"p99": 22429.556,
+				"samples": 23
+			},
 			"native/path-quote-lines/parse": { "p50": 10118.266, "p95": 10584.498, "p99": 10746.143, "samples": 50 },
 			"native/path-quote-lines/parse+encode": { "p50": 10022.487, "p95": 10325.616, "p99": 11003.192, "samples": 50 },
-			"native/path-quote-lines/parse+encode+pos": { "p50": 10150.719, "p95": 14112.479, "p99": 15642.31, "samples": 47 },
+			"native/path-quote-lines/parse+encode+pos": {
+				"p50": 10150.719,
+				"p95": 14112.479,
+				"p99": 15642.31,
+				"samples": 47
+			},
 			"native/path-list-nesting/parse": { "p50": 19268.004, "p95": 22539.252, "p99": 22701.487, "samples": 26 },
 			"native/path-list-nesting/parse+encode": { "p50": 24855.655, "p95": 44759.819, "p99": 44759.819, "samples": 19 },
-			"native/path-list-nesting/parse+encode+pos": { "p50": 178920.071, "p95": 211784.527, "p99": 211784.527, "samples": 10 },
+			"native/path-list-nesting/parse+encode+pos": {
+				"p50": 178920.071,
+				"p95": 211784.527,
+				"p99": 211784.527,
+				"samples": 10
+			},
 			"native/path-deep-lists/parse": { "p50": 20794.458, "p95": 23121.64, "p99": 23295.776, "samples": 24 },
 			"native/path-deep-lists/parse+encode": { "p50": 21157.137, "p95": 21423.394, "p99": 21504.586, "samples": 24 },
-			"native/path-deep-lists/parse+encode+pos": { "p50": 34095.579, "p95": 35461.935, "p99": 35461.935, "samples": 15 },
+			"native/path-deep-lists/parse+encode+pos": {
+				"p50": 34095.579,
+				"p95": 35461.935,
+				"p99": 35461.935,
+				"samples": 15
+			},
 			"native/path-deep-inline/parse": { "p50": 23713.418, "p95": 24346.003, "p99": 25646.875, "samples": 21 },
 			"native/path-deep-inline/parse+encode": { "p50": 26364.959, "p95": 26793.681, "p99": 26793.681, "samples": 19 },
-			"native/path-deep-inline/parse+encode+pos": { "p50": 31893.44, "p95": 32484.085, "p99": 32484.085, "samples": 16 },
+			"native/path-deep-inline/parse+encode+pos": {
+				"p50": 31893.44,
+				"p95": 32484.085,
+				"p99": 32484.085,
+				"samples": 16
+			},
 			"native/path-zwj-chains/parse": { "p50": 3486.472, "p95": 3949.998, "p99": 4022.625, "samples": 142 },
 			"native/path-zwj-chains/parse+encode": { "p50": 4340.068, "p95": 4561.462, "p99": 4631.334, "samples": 115 },
 			"native/path-zwj-chains/parse+encode+pos": { "p50": 5170.201, "p95": 5496.742, "p99": 6883.907, "samples": 96 },
@@ -190,7 +265,12 @@
 			"native/dense/parse+encode+pos": { "p50": 7354.914, "p95": 7698.436, "p99": 7698.436, "samples": 10 },
 			"native/path-unclosed-bold/parse": { "p50": 1233.435, "p95": 1277.007, "p99": 1309.727, "samples": 33 },
 			"native/path-unclosed-bold/parse+encode": { "p50": 1242.072, "p95": 1343.871, "p99": 1603.005, "samples": 32 },
-			"native/path-unclosed-bold/parse+encode+pos": { "p50": 1239.977, "p95": 1279.892, "p99": 1312.181, "samples": 33 },
+			"native/path-unclosed-bold/parse+encode+pos": {
+				"p50": 1239.977,
+				"p95": 1279.892,
+				"p99": 1312.181,
+				"samples": 33
+			},
 			"native/path-stars/parse": { "p50": 69.3, "p95": 77.955, "p99": 85.88, "samples": 566 },
 			"native/path-stars/parse+encode": { "p50": 73.889, "p95": 82.994, "p99": 89.707, "samples": 533 },
 			"native/path-stars/parse+encode+pos": { "p50": 75.211, "p95": 84.498, "p99": 90.458, "samples": 524 },
@@ -208,22 +288,47 @@
 			"native/path-backticks/parse+encode+pos": { "p50": 240.94, "p95": 273.461, "p99": 450.031, "samples": 160 },
 			"native/path-backtick-ladder/parse": { "p50": 1019.725, "p95": 1135.452, "p99": 1151.181, "samples": 40 },
 			"native/path-backtick-ladder/parse+encode": { "p50": 1231.771, "p95": 1515.311, "p99": 1664.26, "samples": 31 },
-			"native/path-backtick-ladder/parse+encode+pos": { "p50": 1602.535, "p95": 1870.635, "p99": 2046.525, "samples": 25 },
+			"native/path-backtick-ladder/parse+encode+pos": {
+				"p50": 1602.535,
+				"p95": 1870.635,
+				"p99": 2046.525,
+				"samples": 25
+			},
 			"native/path-open-brackets/parse": { "p50": 2086.98, "p95": 2128.828, "p99": 2207.936, "samples": 20 },
 			"native/path-open-brackets/parse+encode": { "p50": 2093.262, "p95": 2114.261, "p99": 2120.311, "samples": 20 },
-			"native/path-open-brackets/parse+encode+pos": { "p50": 2100.345, "p95": 2657.737, "p99": 2657.737, "samples": 19 },
+			"native/path-open-brackets/parse+encode+pos": {
+				"p50": 2100.345,
+				"p95": 2657.737,
+				"p99": 2657.737,
+				"samples": 19
+			},
 			"native/path-bracket-paren/parse": { "p50": 419.765, "p95": 452.215, "p99": 481.4, "samples": 96 },
 			"native/path-bracket-paren/parse+encode": { "p50": 404.716, "p95": 434.262, "p99": 903.188, "samples": 97 },
 			"native/path-bracket-paren/parse+encode+pos": { "p50": 407.602, "p95": 423.231, "p99": 457.424, "samples": 99 },
 			"native/path-link-destinations/parse": { "p50": 1172.702, "p95": 1306.441, "p99": 1358.458, "samples": 35 },
 			"native/path-link-destinations/parse+encode": { "p50": 1160.99, "p95": 1208.187, "p99": 1289.24, "samples": 35 },
-			"native/path-link-destinations/parse+encode+pos": { "p50": 1178.692, "p95": 1217.414, "p99": 1256.618, "samples": 35 },
+			"native/path-link-destinations/parse+encode+pos": {
+				"p50": 1178.692,
+				"p95": 1217.414,
+				"p99": 1256.618,
+				"samples": 35
+			},
 			"native/path-angle-mentions/parse": { "p50": 2864.553, "p95": 3750.448, "p99": 3750.448, "samples": 14 },
 			"native/path-angle-mentions/parse+encode": { "p50": 2855.997, "p95": 2902.173, "p99": 2902.173, "samples": 14 },
-			"native/path-angle-mentions/parse+encode+pos": { "p50": 2857.27, "p95": 2869.192, "p99": 2869.192, "samples": 15 },
+			"native/path-angle-mentions/parse+encode+pos": {
+				"p50": 2857.27,
+				"p95": 2869.192,
+				"p99": 2869.192,
+				"samples": 15
+			},
 			"native/path-autolink-starts/parse": { "p50": 1781.199, "p95": 1799.432, "p99": 1799.603, "samples": 23 },
 			"native/path-autolink-starts/parse+encode": { "p50": 1804.021, "p95": 1887.116, "p99": 1935.618, "samples": 23 },
-			"native/path-autolink-starts/parse+encode+pos": { "p50": 1799.282, "p95": 1876.206, "p99": 3367.373, "samples": 22 },
+			"native/path-autolink-starts/parse+encode+pos": {
+				"p50": 1799.282,
+				"p95": 1876.206,
+				"p99": 3367.373,
+				"samples": 22
+			},
 			"native/path-url-schemes/parse": { "p50": 432.218, "p95": 450.27, "p99": 457.987, "samples": 93 },
 			"native/path-url-schemes/parse+encode": { "p50": 434.442, "p95": 462.194, "p99": 529.219, "samples": 92 },
 			"native/path-url-schemes/parse+encode+pos": { "p50": 438.74, "p95": 458.978, "p99": 480.808, "samples": 92 },
@@ -244,7 +349,12 @@
 			"native/path-quote-lines/parse+encode+pos": { "p50": 1162.463, "p95": 1196.095, "p99": 1245.938, "samples": 35 },
 			"native/path-list-nesting/parse": { "p50": 1924.676, "p95": 2525.409, "p99": 3053.436, "samples": 20 },
 			"native/path-list-nesting/parse+encode": { "p50": 2484.834, "p95": 2786.056, "p99": 2786.056, "samples": 16 },
-			"native/path-list-nesting/parse+encode+pos": { "p50": 15548.656, "p95": 16196.656, "p99": 16196.656, "samples": 10 },
+			"native/path-list-nesting/parse+encode+pos": {
+				"p50": 15548.656,
+				"p95": 16196.656,
+				"p99": 16196.656,
+				"samples": 10
+			},
 			"native/path-deep-lists/parse": { "p50": 1876.687, "p95": 1916.531, "p99": 2024.964, "samples": 22 },
 			"native/path-deep-lists/parse+encode": { "p50": 1893.418, "p95": 2032.268, "p99": 2079.857, "samples": 21 },
 			"native/path-deep-lists/parse+encode+pos": { "p50": 2879.18, "p95": 3010.767, "p99": 3010.767, "samples": 14 },
