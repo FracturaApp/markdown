@@ -17,6 +17,7 @@ import { join, relative } from "node:path";
 
 import { FEATURES, initMarkdown, parse } from "../src";
 import { decodeDocument } from "../src/decode";
+import { FLAG_POSITIONS, UNIT_UTF16 } from "../src/parser";
 import { corpusDir, type CorpusEntry, corpusFingerprint, type CorpusGroup, ensureCorpus, loadInputs } from "./corpus";
 import {
 	type Budget,
@@ -51,8 +52,6 @@ const TRACKED_MODES: Record<Engine, string[]> = {
 };
 const BASELINE_CONCURRENCY = Math.max(1, Math.min(6, cpus().length - 2));
 
-const FLAG_POSITIONS = 1 << 1;
-const UNIT_UTF16 = 1 << 3;
 const ALL_FEATURES = (1 << FEATURES.length) - 1;
 
 const compareAt = args.indexOf("--compare");

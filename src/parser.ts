@@ -9,8 +9,9 @@ import { recordParse } from "./stats";
 import { type BlockNode, FEATURES, type InlineNode, type ParseOptions, type RuleSpec } from "./types";
 
 const FLAG_INLINE_ONLY = 1 << 0;
-const FLAG_POSITIONS = 1 << 1;
-const UNIT_UTF16 = 1 << 3;
+
+export const FLAG_POSITIONS = 1 << 1;
+export const UNIT_UTF16 = 1 << 3;
 const ALL_FEATURES = (1 << FEATURES.length) - 1;
 
 interface ParseBuffers {

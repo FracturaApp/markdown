@@ -210,6 +210,11 @@ pub(crate) fn angle_token(src: &[u8], position: usize, line_end: usize) -> Optio
 
 			Some((token_end, if role { AngleToken::Role { id } } else { AngleToken::User { id } }))
 		}
+		b'&' => {
+			let id_end = digits(src, at + 1, end, MAX_ID_DIGITS)?;
+
+			Some((closes_at(src, id_end, end)?, AngleToken::Role { id: (at + 1, id_end) }))
+		}
 		b'#' => {
 			let id_end = digits(src, at + 1, end, MAX_ID_DIGITS)?;
 
@@ -515,6 +520,8 @@ mod tests {
 		assert_eq!(angle("<@123>"), Some(6));
 		assert_eq!(angle("<@!123>"), Some(7));
 		assert_eq!(angle("<@&123>"), Some(7));
+		assert_eq!(angle("<&123>"), Some(6));
+		assert_eq!(angle("<&>"), None);
 		assert_eq!(angle("<#1>"), Some(4));
 		assert_eq!(angle("<:wave:9>"), Some(9));
 		assert_eq!(angle("<a:wave:9>"), Some(10));

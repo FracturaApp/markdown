@@ -491,6 +491,7 @@ mod tokens {
 			],
 		);
 		inline("<@123456789012345678901>", &[text("<@123456789012345678901>")]);
+		inline("<&5>", &[r#"{"type":"mention","value":{"type":"role","value":"5"}}"#.into()]);
 	}
 
 	#[test]
