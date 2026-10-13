@@ -260,3 +260,17 @@ fn worst_cases_scale_linearly() {
 		assert_linear(name, pattern);
 	}
 }
+
+/// A ratio check can't see this one: each unclosed title only scans a capped window, so growth looks
+/// linear, but long space runs inside that window used to make every attempt quadratic.
+#[test]
+fn title_space_runs_stay_cheap() {
+	let parser = fuzz_parser();
+	let mut message = "[](h \"".repeat(100);
+
+	message.push_str(&" ".repeat(4000 - message.len()));
+
+	let elapsed = (0..3).map(|_| time_parse(&parser, &message)).min().unwrap();
+
+	assert!(elapsed < Duration::from_millis(20), "4 KB of title space runs took {elapsed:?}");
+}

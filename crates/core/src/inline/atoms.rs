@@ -483,10 +483,12 @@ fn link_title_end(src: &[u8], open_quote: usize, line_end: usize) -> Option<usiz
 	let quote = src[open_quote];
 	let limit = line_end.min(open_quote + MAX_TITLE_LEN);
 
-	(open_quote + 1..limit).find_map(|cursor| {
+	// Spaces are only skipped after a matching quote; skipping them for every byte made a long space run
+	// quadratic per unclosed title.
+	(open_quote + 1..limit).filter(|&cursor| src[cursor] == quote).find_map(|cursor| {
 		let close = skip_byte(src, cursor + 1, line_end, b' ');
 
-		(src[cursor] == quote && close < line_end && src[close] == b')').then_some(close)
+		(close < line_end && src[close] == b')').then_some(close)
 	})
 }
 
