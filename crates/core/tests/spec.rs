@@ -282,7 +282,6 @@ mod emphasis {
 	#[test]
 	fn flanking_rules() {
 		inline("a * b * c", &[text("a * b * c")]);
-		inline("** a **", &[text("** a **")]);
 		inline("snake_case_name", &[text("snake_case_name")]);
 		inline("2*3*4", &[text("2"), node("italic", &[text("3")]), text("4")]);
 		inline("_a_b", &[text("_a_b")]);
@@ -293,6 +292,10 @@ mod emphasis {
 	fn pair_delimiters_ignore_flanking() {
 		inline("|| a ||", &[node("spoiler", &[text(" a ")])]);
 		inline("~~ a ~~", &[node("strikethrough", &[text(" a ")])]);
+		inline("** a **", &[node("bold", &[text(" a ")])]);
+		inline("**  Preserve the check**", &[node("bold", &[text("  Preserve the check")])]);
+		inline("**\nValidate searches**", &[node("bold", &[text("\nValidate searches")])]);
+		inline("2 ** 3", &[text("2 ** 3")]);
 		inline("a | b", &[text("a | b")]);
 		inline("~a~", &[text("~a~")]);
 		inline("||a||||b||", &[node("spoiler", &[text("a")]), node("spoiler", &[text("b")])]);

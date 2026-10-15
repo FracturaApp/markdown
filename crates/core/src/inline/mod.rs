@@ -661,8 +661,11 @@ impl Session<'_> {
 	}
 
 	fn push_run(&mut self, scratch: &mut Scratch, slot: u8, start: usize, end: usize, range: (usize, usize)) {
+		// `**` pairs like `~~` and `||` so `** a **` still bolds; a lone `*` keeps the flanking rules
+		// so arithmetic like `a * b * c` stays text.
+		let ignores_flanking = slot > SLOT_UNDERSCORE || (slot == SLOT_STAR && end - start >= 2);
 		let (can_open, can_close) =
-			if slot <= SLOT_UNDERSCORE { self.flanking(slot, start, end, range) } else { (true, true) };
+			if ignores_flanking { (true, true) } else { self.flanking(slot, start, end, range) };
 
 		if !can_open && !can_close {
 			scratch.items.push(Item::Text { start: start as u32, end: end as u32 });
