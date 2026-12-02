@@ -23,7 +23,7 @@
 	},
 	"devDependencies": {
 		"@khanacademy/simple-markdown": "^2.1.4",
-		"react-native": "0.87.1"
+		"react-native": "0.88.1"
 	},
 	"peerDependencies": {
 		"react-native": ">=0.87"

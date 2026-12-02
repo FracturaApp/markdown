@@ -463,6 +463,24 @@ mod links {
 	}
 
 	#[test]
+	fn bare_urls_after_atoms_that_contain_urls() {
+		inline(
+			"Docs: [guide](https://x.com/docs) or https://y.com 🚀",
+			&[
+				text("Docs: "),
+				masked("https://x.com/docs", &[text("guide")]),
+				text(" or "),
+				url("url", "https://y.com"),
+				text(" "),
+				r#"{"type":"emoji","value":{"type":"unicode","value":"🚀"}}"#.into(),
+			],
+		);
+		inline("[a](https://x.com)https://y.com", &[masked("https://x.com", &[text("a")]), url("url", "https://y.com")]);
+		inline("`https://x.com` https://y.com", &[r#"{"type":"code","value":"https://x.com"}"#.into(), text(" "), url("url", "https://y.com")]);
+		inline("<https://x.com> https://y.com", &[url("autolink", "https://x.com"), text(" "), url("url", "https://y.com")]);
+	}
+
+	#[test]
 	fn links_do_not_nest_or_span_lines() {
 		inline(
 			"[a [b](https://x.com)](https://y.com)",

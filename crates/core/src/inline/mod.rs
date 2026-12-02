@@ -474,14 +474,21 @@ impl Session<'_> {
 		while position < end {
 			let byte = self.src()[position];
 
-			if !self.rules.special[byte as usize] && position != next_url {
+			if !self.rules.special[byte as usize] && position < next_url {
 				position += 1;
 				continue;
 			}
 
+			// Links, code spans and other atoms jump past the URL starts inside them.
+			if next_url < position {
+				let next_index = scratch.url_starts.partition_point(|&url| (url as usize) < position);
+
+				next_url = scratch.url_starts.get(next_index).map_or(usize::MAX, |&url| url as usize);
+			}
+
 			let url_candidate = position == next_url;
 
-			if position >= next_url {
+			if url_candidate {
 				let next_index = scratch.url_starts.partition_point(|&url| (url as usize) <= position);
 
 				next_url = scratch.url_starts.get(next_index).map_or(usize::MAX, |&url| url as usize);
