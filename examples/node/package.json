@@ -1,0 +1,8 @@
+{
+	"name": "fractura-markdown-node-example",
+	"private": true,
+	"type": "module",
+	"dependencies": {
+		"@fractura/markdown": "workspace:*"
+	}
+}

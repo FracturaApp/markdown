@@ -66,12 +66,14 @@ def _find_library() -> str:
 
     module_dir = Path(__file__).resolve().parent
 
-    for candidate in (module_dir / _LIBRARY_NAME, module_dir.parent.parent.parent / "dist" / "native" / _LIBRARY_NAME):
+    built = module_dir.parent.parent.parent / "packages" / "markdown" / "dist" / "native" / _LIBRARY_NAME
+
+    for candidate in (module_dir / _LIBRARY_NAME, built):
         if candidate.is_file():
             return str(candidate)
 
     raise MarkdownError(
-        f"{_LIBRARY_NAME} not found; set FRACTURA_MARKDOWN_LIB or build it with `bun run --cwd packages/markdown build`"
+        f"{_LIBRARY_NAME} not found; set FRACTURA_MARKDOWN_LIB or build it with `bun run build`"
     )
 
 

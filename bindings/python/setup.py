@@ -5,7 +5,7 @@ from setuptools import Distribution, setup
 from setuptools.command.bdist_wheel import bdist_wheel
 from setuptools.command.build_py import build_py
 
-NATIVE_DIR = Path(__file__).resolve().parent.parent.parent / "dist" / "native"
+NATIVE_DIR = Path(__file__).resolve().parent.parent.parent / "packages" / "markdown" / "dist" / "native"
 LIBRARY_NAMES = ("libfractura_markdown.so", "libfractura_markdown.dylib", "fractura_markdown.dll")
 
 
@@ -19,7 +19,7 @@ class BuildPy(build_py):
 
         if not libraries:
             raise RuntimeError(
-                f"No native library in {NATIVE_DIR}; build it with `bun run --cwd packages/markdown build` first"
+                f"No native library in {NATIVE_DIR}; build it with `bun run build` first"
             )
 
         for library in libraries:

@@ -1,0 +1,22 @@
+[package]
+name = "fractura-markdown-node"
+description = "Node-API addon for the fractura-markdown parser, for Node, Bun and Electron"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords = ["markdown", "parser", "napi", "nodejs"]
+categories = ["parser-implementations", "api-bindings"]
+
+[lib]
+name = "fractura_markdown_node"
+crate-type = ["cdylib"]
+
+[dependencies]
+fractura-markdown-ffi.workspace = true
+napi = { version = "3", default-features = false, features = ["napi4"] }
+napi-derive = "3"
+
+[build-dependencies]
+napi-build = "2"

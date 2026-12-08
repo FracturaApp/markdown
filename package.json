@@ -1,46 +1,22 @@
 {
-	"name": "@fractura/markdown",
-	"version": "1.0.0",
+	"name": "fractura-markdown-repo",
 	"private": true,
 	"type": "module",
-	"main": "src/index.ts",
-	"exports": {
-		".": {
-			"react-native": "./src/react-native.ts",
-			"default": "./src/index.ts"
-		},
-		"./node": "./src/node.ts"
-	},
+	"packageManager": "bun@1.4.2",
+	"workspaces": [
+		"packages/*",
+		"examples/node"
+	],
 	"scripts": {
-		"build": "bun scripts/build.ts",
-		"build:local": "bun scripts/build.ts --local",
-		"build:ios": "bun scripts/build-mobile.ts ios",
-		"build:android": "bun scripts/build-mobile.ts android",
-		"test": "bun scripts/build.ts --local && bun test tests",
-		"test:rust": "cargo test --release",
+		"build": "bun run --cwd packages/markdown build",
+		"test": "bun run --cwd packages/markdown test",
+		"test:rust": "cargo test --workspace --release",
+		"lint": "prettier --check . && bun run --cwd packages/markdown typecheck && cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings",
+		"format": "prettier --write . && cargo fmt --all",
 		"bench": "bun bench/run.ts",
-		"playground": "bun scripts/playground.ts"
+		"playground": "bun examples/playground/serve.ts"
 	},
 	"devDependencies": {
-		"@khanacademy/simple-markdown": "^2.1.4",
-		"react-native": "0.88.1"
-	},
-	"peerDependencies": {
-		"react-native": ">=0.87"
-	},
-	"peerDependenciesMeta": {
-		"react-native": {
-			"optional": true
-		}
-	},
-	"codegenConfig": {
-		"name": "FracturaMarkdownSpec",
-		"type": "modules",
-		"jsSrcsDir": "src/react-native",
-		"ios": {
-			"modulesProvider": {
-				"FracturaMarkdown": "FracturaMarkdownProvider"
-			}
-		}
+		"prettier": "3.8.1"
 	}
 }

@@ -1,3 +1,8 @@
 /target
+/packages/markdown/dist
+/packages/markdown/npm/*/*.node
 /bench/results/
+node_modules
 __pycache__/
+.pytest_cache/
+.DS_Store

@@ -8,7 +8,7 @@
  * counts towards the warmup), then (without --probe) one JSON line with the
  * latency summary.
  */
-import { referenceParse } from "../tests/reference/simple-markdown-rules";
+import { referenceParse } from "../packages/markdown/tests/reference/simple-markdown-rules";
 import { loadInputs, readManifest } from "./corpus";
 import { createLane, elapsedMicros, pushSample, runPasses, summarize } from "./measure";
 

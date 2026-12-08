@@ -1,0 +1,5 @@
+target/
+dist/
+bench/results/
+bindings/python/build/
+bun.lock

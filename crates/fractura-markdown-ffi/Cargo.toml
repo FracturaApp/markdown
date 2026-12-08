@@ -1,0 +1,21 @@
+[package]
+name = "fractura-markdown-ffi"
+description = "C ABI (native and WASM) for the fractura-markdown parser"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "../../README.md"
+keywords = ["markdown", "parser", "ffi", "wasm"]
+categories = ["parser-implementations", "external-ffi-bindings", "wasm"]
+
+[lib]
+name = "fractura_markdown_ffi"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[features]
+default = ["regex"]
+regex = ["fractura-markdown/regex"]
+
+[dependencies]
+fractura-markdown.workspace = true

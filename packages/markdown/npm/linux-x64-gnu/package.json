@@ -1,0 +1,30 @@
+{
+	"name": "@fractura/markdown-linux-x64-gnu",
+	"version": "0.1.0",
+	"description": "The Linux x64 (glibc) Node addon of @fractura/markdown",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/FracturaApp/markdown.git",
+		"directory": "packages/markdown/npm/linux-x64-gnu"
+	},
+	"os": [
+		"linux"
+	],
+	"cpu": [
+		"x64"
+	],
+	"libc": [
+		"glibc"
+	],
+	"main": "fractura-markdown.linux-x64-gnu.node",
+	"files": [
+		"fractura-markdown.linux-x64-gnu.node"
+	],
+	"engines": {
+		"node": ">=18"
+	},
+	"publishConfig": {
+		"access": "public"
+	}
+}

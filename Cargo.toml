@@ -1,11 +1,16 @@
 [workspace]
 resolver = "3"
-members = ["crates/core", "crates/ffi", "crates/node"]
+members = ["crates/*"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-publish = false
+license = "MIT"
+repository = "https://github.com/FracturaApp/markdown"
+
+[workspace.dependencies]
+fractura-markdown = { path = "crates/fractura-markdown", version = "0.1.0", default-features = false }
+fractura-markdown-ffi = { path = "crates/fractura-markdown-ffi", version = "0.1.0" }
 
 [profile.release]
 opt-level = 3

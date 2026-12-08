@@ -1,0 +1,67 @@
+{
+	"name": "@fractura/markdown",
+	"version": "0.1.0",
+	"description": "The parser behind Fractura's chat markdown, as WebAssembly and prebuilt Node addons",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/FracturaApp/markdown.git",
+		"directory": "packages/markdown"
+	},
+	"keywords": [
+		"markdown",
+		"parser",
+		"chat",
+		"ast",
+		"wasm",
+		"napi"
+	],
+	"type": "module",
+	"engines": {
+		"node": ">=18"
+	},
+	"sideEffects": false,
+	"main": "./dist/index.js",
+	"types": "./dist/index.d.ts",
+	"exports": {
+		".": {
+			"types": "./dist/index.d.ts",
+			"default": "./dist/index.js"
+		},
+		"./node": {
+			"types": "./dist/node.d.ts",
+			"default": "./dist/node.js"
+		},
+		"./parser.wasm": "./dist/parser.wasm",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"dist/*.js",
+		"dist/*.d.ts",
+		"dist/parser.wasm"
+	],
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build": "bun scripts/build.ts && bun run build:ts",
+		"build:wasm": "bun scripts/build.ts --wasm-only",
+		"build:ts": "tsc -p tsconfig.build.json",
+		"test": "bun test tests",
+		"typecheck": "tsc -p tsconfig.json"
+	},
+	"optionalDependencies": {
+		"@fractura/markdown-darwin-arm64": "0.1.0",
+		"@fractura/markdown-darwin-x64": "0.1.0",
+		"@fractura/markdown-linux-arm64-gnu": "0.1.0",
+		"@fractura/markdown-linux-x64-gnu": "0.1.0",
+		"@fractura/markdown-win32-x64-msvc": "0.1.0"
+	},
+	"devDependencies": {
+		"@khanacademy/simple-markdown": "^2.1.4",
+		"@types/bun": "^1.4.5",
+		"@types/node": "^26.6.11",
+		"binaryen": "^132.0.0",
+		"typescript": "^7.0.2"
+	}
+}

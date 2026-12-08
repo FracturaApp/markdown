@@ -1,0 +1,193 @@
+# Publishes the crates to crates.io and the packages to npm when a GitHub
+# release is published. The release tag must be the version with a `v` in
+# front (v0.2.0), matching every version `bun scripts/version.ts` lists.
+#
+# Authentication uses trusted publishing only (GitHub OIDC, no stored secrets),
+# configured on crates.io and npmjs.com for this file, release.yml, and the
+# `release` environment. A trusted publisher can't create a package, so each
+# package's first version is published by hand before this workflow runs.
+#
+# Re-running is safe: anything already published at this version is skipped,
+# so a release that failed halfway can simply be re-run.
+
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - id: check
+        name: Tag matches every version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if [[ "$TAG" != v* ]]; then
+            echo "::error::Release tag $TAG does not start with v"
+            exit 1
+          fi
+          if ! bun scripts/version.ts check "$TAG"; then
+            echo "::error::Release tag $TAG does not match every package version"
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+  ci:
+    needs: version
+    uses: ./.github/workflows/ci.yml
+
+  crates:
+    needs: [version, ci]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # trusted publishing
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Get a short-lived crates.io token
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+      - name: Publish to crates.io
+        env:
+          CRATES_IO_TOKEN: ${{ steps.auth.outputs.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          cargo login <<< "$CRATES_IO_TOKEN"
+          # Dependency order: the parser, the C ABI over it, then the Node addon over that.
+          for crate in fractura-markdown fractura-markdown-ffi fractura-markdown-node; do
+            if curl -sf -A "fractura-markdown-release (github.com/${{ github.repository }})" \
+                "https://crates.io/api/v1/crates/$crate/$VERSION" > /dev/null; then
+              echo "$crate $VERSION is already on crates.io, skipping"
+            else
+              cargo publish -p "$crate" --locked
+            fi
+          done
+
+  addons:
+    needs: [version, ci]
+    strategy:
+      matrix:
+        include:
+          - platform: linux-x64-gnu
+            runner: ubuntu-latest
+            library: libfractura_markdown_node.so
+          - platform: linux-arm64-gnu
+            runner: ubuntu-24.04-arm
+            library: libfractura_markdown_node.so
+          - platform: darwin-x64
+            runner: macos-15-intel
+            library: libfractura_markdown_node.dylib
+          - platform: darwin-arm64
+            runner: macos-latest
+            library: libfractura_markdown_node.dylib
+          - platform: win32-x64-msvc
+            runner: windows-latest
+            library: fractura_markdown_node.dll
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build -p fractura-markdown-node --release --locked
+      - name: Copy the addon into its package
+        shell: bash
+        run: cp "target/release/${{ matrix.library }}" "packages/markdown/npm/${{ matrix.platform }}/fractura-markdown.${{ matrix.platform }}.node"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: The addon loads and parses
+        shell: bash
+        run: |
+          node -e '
+            const { NativeParser } = require("./packages/markdown/npm/${{ matrix.platform }}");
+            const { words, strings } = new NativeParser("").parse("**hi**", 0xffff, 0, 0);
+
+            if (words.length === 0 || strings !== "hi") {
+              throw new Error("Unexpected parse result");
+            }
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: addon-${{ matrix.platform }}
+          path: packages/markdown/npm/${{ matrix.platform }}/fractura-markdown.${{ matrix.platform }}.node
+          if-no-files-found: error
+
+  npm:
+    needs: [version, ci, addons]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or newer.
+      - run: npm install -g npm@^11.5.1
+      - run: bun install --frozen-lockfile
+      - run: bun run --cwd packages/markdown build:wasm
+      - run: bun run --cwd packages/markdown build:ts
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: addon-*
+          path: ${{ runner.temp }}/addons
+      - name: Publish to npm
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          ADDONS: ${{ runner.temp }}/addons
+        run: |
+          # Pre-releases (0.2.0-beta.1) go to the `next` tag so `latest` stays stable.
+          tag=latest
+          case "$VERSION" in *-*) tag=next ;; esac
+
+          publish() {
+            if npm view "$2@$VERSION" version > /dev/null 2>&1; then
+              echo "$2@$VERSION is already on npm, skipping"
+            else
+              (cd "$1" && npm publish --provenance --access public --tag "$tag")
+            fi
+          }
+
+          # The platform packages first, so the main package never points at missing ones.
+          for directory in packages/markdown/npm/*/; do
+            platform=$(basename "$directory")
+            addon="fractura-markdown.$platform.node"
+            cp "$ADDONS/addon-$platform/$addon" "$directory$addon"
+            cp LICENSE "$directory"
+            publish "$directory" "@fractura/markdown-$platform"
+          done
+
+          cp LICENSE packages/markdown
+          publish packages/markdown "@fractura/markdown"

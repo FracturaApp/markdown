@@ -15,9 +15,9 @@ import { appendFileSync, existsSync, readFileSync, rmSync, writeFileSync } from 
 import { cpus, loadavg, release, totalmem } from "node:os";
 import { join, relative } from "node:path";
 
-import { FEATURES, initMarkdown, parse } from "../src";
-import { decodeDocument } from "../src/decode";
-import { FLAG_POSITIONS, UNIT_UTF16 } from "../src/parser";
+import { FEATURES, initMarkdown, parse } from "../packages/markdown/src";
+import { decodeDocument } from "../packages/markdown/src/decode";
+import { FLAG_POSITIONS, UNIT_UTF16 } from "../packages/markdown/src/parser";
 import { corpusDir, type CorpusEntry, corpusFingerprint, type CorpusGroup, ensureCorpus, loadInputs } from "./corpus";
 import {
 	type Budget,
@@ -32,7 +32,7 @@ import {
 
 const ROOT = join(import.meta.dir, "..");
 const RESULTS = join(import.meta.dir, "results");
-const WASM_PATH = join(ROOT, "dist/parser.wasm");
+const WASM_PATH = join(ROOT, "packages/markdown/dist/parser.wasm");
 const BASELINE_PATH = join(import.meta.dir, "baseline.json");
 const NATIVE_PATH = join(RESULTS, "native.json");
 
@@ -149,16 +149,16 @@ const TABLE_HEADER = [
 
 const buildWasm = () => {
 	if (command("cargo", ["--version"]) === null) {
-		console.warn("cargo not found; benchmarking the existing dist/parser.wasm");
+		console.warn("cargo not found; benchmarking the existing packages/markdown/dist/parser.wasm");
 	} else if (
-		spawnSync(process.execPath, ["scripts/build.ts", "--local", "--wasm-only"], { cwd: ROOT, stdio: "inherit" })
+		spawnSync(process.execPath, ["packages/markdown/scripts/build.ts", "--wasm-only"], { cwd: ROOT, stdio: "inherit" })
 			.status !== 0
 	) {
-		console.warn("WASM build failed; benchmarking the existing dist/parser.wasm");
+		console.warn("WASM build failed; benchmarking the existing packages/markdown/dist/parser.wasm");
 	}
 
 	if (!existsSync(WASM_PATH)) {
-		throw new Error(`${WASM_PATH} is missing; build it with \`bun run build:local\``);
+		throw new Error(`${WASM_PATH} is missing; build it with \`bun run build\``);
 	}
 };
 
