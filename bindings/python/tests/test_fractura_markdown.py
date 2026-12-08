@@ -59,7 +59,7 @@ class ParseTest(unittest.TestCase):
             parse("a", max_list_depth=256)
 
     def test_feature_names_match_the_library_order(self):
-        self.assertEqual(len(FEATURE_NAMES), 19)
+        self.assertEqual(len(FEATURE_NAMES), 21)
         self.assertEqual(FEATURE_NAMES[0], "headings")
         self.assertEqual(FEATURE_NAMES[-1], "alerts")
 

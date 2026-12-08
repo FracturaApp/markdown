@@ -20,7 +20,7 @@ extern "C" {
 #endif
 
 /* Bumped whenever the exported functions or the binary format change. */
-#define FMD_ABI_VERSION 2u
+#define FMD_ABI_VERSION 3u
 
 /* fmd_parse flags. */
 #define FMD_FLAG_INLINE_ONLY (1u << 0)
