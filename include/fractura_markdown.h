@@ -71,7 +71,11 @@ extern "C" {
 #define FMD_FEATURE_TIMESTAMPS (1u << 16)
 #define FMD_FEATURE_CUSTOM_RULES (1u << 17)
 #define FMD_FEATURE_TABLES (1u << 18)
-#define FMD_FEATURES_ALL ((1u << 19) - 1u)
+#define FMD_FEATURE_IMAGES (1u << 19)
+#define FMD_FEATURE_ALERTS (1u << 20)
+#define FMD_FEATURES_ALL ((1u << 21) - 1u)
+/* Every feature but the opt-in ones (images, alerts). */
+#define FMD_FEATURES_DEFAULT (FMD_FEATURES_ALL & ~FMD_FEATURE_IMAGES & ~FMD_FEATURE_ALERTS)
 
 typedef struct FmdParser FmdParser;
 

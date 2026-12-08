@@ -22,7 +22,7 @@ use crate::chars::{
 use crate::memo::Forward;
 use crate::options::Features;
 use crate::session::Session;
-use atoms::{AngleToken, BacktickRuns, at_mention, bare_url, code_block, code_span, escape, link_destination};
+use atoms::{AngleToken, BacktickRuns, at_mention, bare_url, code_block, code_span, escape, image, link_destination};
 
 const NONE: u32 = u32::MAX;
 
@@ -579,6 +579,30 @@ impl Session<'_> {
 
 				position = run_end;
 				continue;
+			}
+
+			// `![`: the `!` is still pending text, so an escaped `\!` or one that ended a token isn't an image.
+			if byte == b'['
+				&& position > text_start
+				&& self.src()[position - 1] == b'!'
+				&& features.contains(Features::IMAGES)
+				&& self.fuel > 0
+			{
+				let bang = position - 1;
+				let line_end = self.line_end(scratch, position, end);
+
+				if let Some(found) = image(self.src(), bang, line_end) {
+					let mut node = RawNode::new(NodeKind::Image, Span::new(found.alt.0, found.alt.1));
+
+					node.a = Span::new(found.url.0, found.url.1);
+					self.fuel -= (found.end - bang) as i64;
+					push_text(scratch, text_start, bang);
+					scratch.items.push(Item::Atom(scratch.atoms.len() as u32));
+					scratch.atoms.push(Atom { node, span: Span::new(bang, found.end), content: None });
+					position = found.end;
+					text_start = position;
+					continue;
+				}
 			}
 
 			match byte {

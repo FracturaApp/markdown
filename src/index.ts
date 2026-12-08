@@ -14,7 +14,7 @@ export * from "./types";
 export const MARKDOWN_WASM_FALLBACK_URL = "https://cas.fractura.org/fallbacks/markdown/parser.wasm";
 
 /** Must match `ABI_VERSION` in `crates/ffi/src/lib.rs`. */
-const ABI_VERSION = 2;
+const ABI_VERSION = 3;
 
 /** Past this much WASM memory, the instance is replaced after the parse: WASM memory never shrinks. */
 const MEMORY_LIMIT = 256 * 1024 * 1024;

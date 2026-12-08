@@ -476,6 +476,70 @@ pub(crate) fn link_destination(src: &[u8], open_paren: usize, line_end: usize) -
 	(is_web && scheme_end < url.1).then_some((close + 1, url))
 }
 
+pub(crate) struct ImageAtom {
+	pub end: usize,
+	pub alt: (usize, usize),
+	pub url: (usize, usize),
+}
+
+/// `![alt](source "title")` from the `!`. The alt is plain text up to the first unescaped `]`; the source is any
+/// run of non-space characters with balanced parentheses, kept as written; a title is skipped like a link's.
+pub(crate) fn image(src: &[u8], bang: usize, line_end: usize) -> Option<ImageAtom> {
+	let alt_start = bang + 2;
+	let alt_limit = line_end.min(alt_start + MAX_TITLE_LEN);
+	let mut cursor = alt_start;
+
+	loop {
+		if cursor >= alt_limit {
+			return None;
+		}
+
+		match src[cursor] {
+			b']' => break,
+			b'[' => return None,
+			b'\\' => cursor += 2,
+			_ => cursor += 1,
+		}
+	}
+
+	let alt = (alt_start, cursor);
+	let open_paren = cursor + 1;
+
+	if open_paren >= line_end || src[open_paren] != b'(' {
+		return None;
+	}
+
+	let url_start = skip_byte(src, open_paren + 1, line_end, b' ');
+	let url_limit = line_end.min(url_start + MAX_URL_LEN);
+	let mut url_end = url_start;
+	let mut depth = 0usize;
+
+	while url_end < url_limit {
+		match src[url_end] {
+			b'(' => depth += 1,
+			b')' if depth == 0 => break,
+			b')' => depth -= 1,
+			b'`' | b'<' | b'>' => return None,
+			_ if is_space_at(src, url_end) => break,
+			_ => {}
+		}
+
+		url_end += char_len_at(src, url_end);
+	}
+
+	if url_end == url_start || depth > 0 {
+		return None;
+	}
+
+	let mut close = skip_byte(src, url_end, line_end, b' ');
+
+	if close > url_end && close < line_end && matches!(src[close], b'"' | b'\'') {
+		close = link_title_end(src, close, line_end)?;
+	}
+
+	(close < line_end && src[close] == b')').then_some(ImageAtom { end: close + 1, alt, url: (url_start, url_end) })
+}
+
 /// Skips a quoted title after a link destination; titles aren't kept. The
 /// title ends at the first matching quote followed by the closing paren, so
 /// it may contain that quote. Returns the closing paren's position.
@@ -549,5 +613,24 @@ mod tests {
 		assert_eq!(destination("(javascript:alert(1))"), None);
 		assert_eq!(destination("(https://x.com \"title\")"), Some((23, "https://x.com")));
 		assert_eq!(destination("(https://)"), None);
+	}
+
+	#[test]
+	fn images() {
+		fn parts(input: &str) -> Option<(usize, &str, &str)> {
+			image(input.as_bytes(), 0, input.len())
+				.map(|atom| (atom.end, &input[atom.alt.0..atom.alt.1], &input[atom.url.0..atom.url.1]))
+		}
+
+		assert_eq!(parts("![a b](attachment://x.png)"), Some((26, "a b", "attachment://x.png")));
+		assert_eq!(parts("![](x)"), Some((6, "", "x")));
+		assert_eq!(parts("![a\\]b](x)"), Some((10, "a\\]b", "x")));
+		assert_eq!(parts("![a]( x \"t\" )"), Some((13, "a", "x")));
+		assert_eq!(parts("![a](x_(1))"), Some((11, "a", "x_(1)")));
+		assert_eq!(parts("![a]()"), None);
+		assert_eq!(parts("![a](x"), None);
+		assert_eq!(parts("![a] (x)"), None);
+		assert_eq!(parts("![[a]](x)"), None);
+		assert_eq!(parts("![a](x y)"), None);
 	}
 }

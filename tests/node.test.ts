@@ -23,6 +23,9 @@ describe("the Node addon matches the WASM module", () => {
 		expect(node.parse(content, { positions: true })).toEqual(wasm.parse(content, { positions: true }));
 		expect(node.parseInline(content, { positions: true })).toEqual(wasm.parseInline(content, { positions: true }));
 		expect(node.parseLazy(content).blocks()).toEqual(wasm.parse(content));
+		expect(node.parse(content, { features: { images: true, alerts: true } })).toEqual(
+			wasm.parse(content, { features: { images: true, alerts: true } }),
+		);
 	});
 
 	test("custom rules", () => {

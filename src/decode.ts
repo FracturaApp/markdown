@@ -4,7 +4,7 @@
  * The word stream is walked once; every string is a slice of the string
  * table, which is decoded from UTF-8 a single time per parse.
  */
-import type { BlockNode, InlineNode, Span, TableAlign, TimestampFormat } from "./types";
+import type { AlertKind, BlockNode, InlineNode, Span, TableAlign, TimestampFormat } from "./types";
 
 const BINARY_MAGIC = 0x464d4432;
 
@@ -23,6 +23,7 @@ const MENTION = 9;
 const EMOJI = 10;
 const TIMESTAMP = 11;
 const CUSTOM = 12;
+const IMAGE = 13;
 const PARAGRAPH = 20;
 const HEADING = 21;
 const SUBTEXT = 22;
@@ -31,10 +32,12 @@ const LIST = 24;
 const EMPTY = 26;
 const CUSTOM_BLOCK = 27;
 const TABLE = 28;
+const ALERT = 31;
 
 const FORMATTING = ["", "bold", "italic", "underline", "strikethrough", "spoiler"] as const;
 const LINK_KINDS = ["url", "autolink", "masked"] as const;
 const MENTION_KINDS = ["user", "role", "channel", "everyone", "here", "command"] as const;
+const ALERT_KINDS: readonly AlertKind[] = ["note", "tip", "important", "warning", "caution", "danger"];
 const ALIGNMENTS: Record<string, TableAlign> = { l: "left", c: "center", r: "right", "-": null };
 
 type AnyNode = InlineNode | BlockNode;
@@ -187,6 +190,12 @@ const readNode = (): AnyNode => {
 					: { type: "custom", value: { rule, captures } };
 			break;
 		}
+		case IMAGE: {
+			const url = readString();
+
+			node = { type: "image", value: { url, alt: readString() } };
+			break;
+		}
 		case PARAGRAPH: {
 			node = { type: "paragraph", value: readList<InlineNode>() };
 			break;
@@ -227,6 +236,10 @@ const readNode = (): AnyNode => {
 			}
 
 			node = { type: "table", value: { align, header, rows } };
+			break;
+		}
+		case ALERT: {
+			node = { type: "alert", value: { kind: ALERT_KINDS[aux] ?? "note", content: readList<BlockNode>() } };
 			break;
 		}
 		case EMPTY: {

@@ -13,7 +13,7 @@ from typing import Any
 
 __all__ = ["ABI_VERSION", "FEATURE_NAMES", "MarkdownError", "Parser", "parse"]
 
-ABI_VERSION = 2
+ABI_VERSION = 3
 
 FEATURE_NAMES = (
     "headings",
@@ -35,9 +35,12 @@ FEATURE_NAMES = (
     "timestamps",
     "customRules",
     "tables",
+    "images",
+    "alerts",
 )
 
-_ALL_FEATURES = (1 << len(FEATURE_NAMES)) - 1
+_OPT_IN_FEATURES = ("images", "alerts")
+_DEFAULT_FEATURES = ((1 << len(FEATURE_NAMES)) - 1) & ~sum(1 << FEATURE_NAMES.index(name) for name in _OPT_IN_FEATURES)
 _FLAG_INLINE_ONLY = 1 << 0
 _FLAG_POSITIONS = 1 << 1
 _FLAG_JSON = 1 << 2
@@ -119,13 +122,15 @@ def _last_error() -> str:
 
 
 def _feature_bits(features: dict[str, bool] | None) -> int:
-    bits = _ALL_FEATURES
+    bits = _DEFAULT_FEATURES
 
     for name, enabled in (features or {}).items():
         if name not in FEATURE_NAMES:
             raise ValueError(f"unknown markdown feature {name!r}")
 
-        if not enabled:
+        if enabled:
+            bits |= 1 << FEATURE_NAMES.index(name)
+        else:
             bits &= ~(1 << FEATURE_NAMES.index(name))
 
     return bits

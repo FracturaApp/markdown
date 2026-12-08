@@ -475,9 +475,18 @@ mod links {
 				r#"{"type":"emoji","value":{"type":"unicode","value":"🚀"}}"#.into(),
 			],
 		);
-		inline("[a](https://x.com)https://y.com", &[masked("https://x.com", &[text("a")]), url("url", "https://y.com")]);
-		inline("`https://x.com` https://y.com", &[r#"{"type":"code","value":"https://x.com"}"#.into(), text(" "), url("url", "https://y.com")]);
-		inline("<https://x.com> https://y.com", &[url("autolink", "https://x.com"), text(" "), url("url", "https://y.com")]);
+		inline(
+			"[a](https://x.com)https://y.com",
+			&[masked("https://x.com", &[text("a")]), url("url", "https://y.com")],
+		);
+		inline(
+			"`https://x.com` https://y.com",
+			&[r#"{"type":"code","value":"https://x.com"}"#.into(), text(" "), url("url", "https://y.com")],
+		);
+		inline(
+			"<https://x.com> https://y.com",
+			&[url("autolink", "https://x.com"), text(" "), url("url", "https://y.com")],
+		);
 	}
 
 	#[test]
@@ -765,5 +774,169 @@ mod tables {
 		let options = Options { features: Features::ALL.without(Features::TABLES), ..Options::default() };
 
 		assert_eq!(json_with("a | b\n-|-", &options), doc(&[paragraph(&[text("a | b\n-|-")])]));
+	}
+}
+
+mod images {
+	use super::*;
+
+	fn on(input: &str) -> String {
+		json_with(input, &Options { features: Features::DEFAULT.with(Features::IMAGES), ..Options::default() })
+	}
+
+	fn image(url: &str, alt: &str) -> String {
+		format!(r#"{{"type":"image","value":{{"url":{},"alt":{}}}}}"#, quote(url), quote(alt))
+	}
+
+	#[test]
+	fn images_are_off_by_default() {
+		assert!(!Features::default().contains(Features::IMAGES));
+		inline("![a](attachment://x)", &[text("![a](attachment://x)")]);
+		inline("![a](https://x.com/a.png)", &[text("!"), r#"{"type":"link","value":{"type":"masked","value":{"url":"https://x.com/a.png","content":[{"type":"text","value":"a"}]}}}"#.into()]);
+	}
+
+	#[test]
+	fn images_keep_their_source_as_written() {
+		assert_eq!(
+			on("![A chart](attachment://chart.png)"),
+			doc(&[paragraph(&[image("attachment://chart.png", "A chart")])])
+		);
+		assert_eq!(on("![](attachment://x)"), doc(&[paragraph(&[image("attachment://x", "")])]));
+		assert_eq!(on("![a](https://x.com/a.png)"), doc(&[paragraph(&[image("https://x.com/a.png", "a")])]));
+		assert_eq!(on("![a](javascript:alert(1))"), doc(&[paragraph(&[image("javascript:alert(1)", "a")])]));
+	}
+
+	#[test]
+	fn titles_are_skipped() {
+		assert_eq!(on(r#"![a](attachment://x "The title")"#), doc(&[paragraph(&[image("attachment://x", "a")])]));
+		assert_eq!(on("![a](attachment://x 'b')"), doc(&[paragraph(&[image("attachment://x", "a")])]));
+	}
+
+	#[test]
+	fn images_sit_among_text_and_formatting() {
+		assert_eq!(
+			on("see ![a](attachment://x) and **![b](attachment://y)**!"),
+			doc(&[paragraph(&[
+				text("see "),
+				image("attachment://x", "a"),
+				text(" and "),
+				node("bold", &[image("attachment://y", "b")]),
+				text("!")
+			])])
+		);
+	}
+
+	#[test]
+	fn alt_text_is_not_parsed() {
+		assert_eq!(on("![**a** <@1>](attachment://x)"), doc(&[paragraph(&[image("attachment://x", "**a** <@1>")])]));
+		assert_eq!(on(r"![a\]b](attachment://x)"), doc(&[paragraph(&[image("attachment://x", r"a\]b")])]));
+	}
+
+	#[test]
+	fn images_inside_links_and_lists() {
+		assert_eq!(
+			on("[![a](attachment://x)](https://x.com)"),
+			format!(
+				r#"[{{"type":"paragraph","value":[{{"type":"link","value":{{"type":"masked","value":{{"url":"https://x.com","content":[{}]}}}}}}]}}]"#,
+				image("attachment://x", "a")
+			)
+		);
+		assert_eq!(
+			on("- ![a](attachment://x)"),
+			format!(
+				r#"[{{"type":"list","value":{{"ordered":false,"start":null,"items":[[{}]]}}}}]"#,
+				paragraph(&[image("attachment://x", "a")])
+			)
+		);
+	}
+
+	#[test]
+	fn escaped_or_broken_images_stay_text() {
+		assert_eq!(on(r"\![a](attachment://x)"), doc(&[paragraph(&[text("![a](attachment://x)")])]));
+		assert_eq!(on("![a](attachment://x"), doc(&[paragraph(&[text("![a](attachment://x")])]));
+		assert_eq!(on("![a] (attachment://x)"), doc(&[paragraph(&[text("![a] (attachment://x)")])]));
+		assert_eq!(on("![a]()"), doc(&[paragraph(&[text("![a]()")])]));
+		assert_eq!(on("![a\nb](attachment://x)"), doc(&[paragraph(&[text("![a\nb](attachment://x)")])]));
+		assert_eq!(
+			on("`![a](attachment://x)`"),
+			doc(&[paragraph(&[r#"{"type":"code","value":"![a](attachment://x)"}"#.into()])])
+		);
+	}
+}
+
+mod alerts {
+	use super::*;
+
+	fn on(input: &str) -> String {
+		json_with(input, &Options { features: Features::DEFAULT.with(Features::ALERTS), ..Options::default() })
+	}
+
+	fn alert(kind: &str, blocks: &[String]) -> String {
+		format!(r#"{{"type":"alert","value":{{"kind":"{kind}","content":[{}]}}}}"#, blocks.join(","))
+	}
+
+	#[test]
+	fn alerts_are_off_by_default() {
+		assert!(!Features::default().contains(Features::ALERTS));
+		assert_eq!(
+			json("> [!DANGER]\n> Careful"),
+			doc(&[node("blockQuote", &[paragraph(&[text("[!DANGER]\nCareful")])])])
+		);
+	}
+
+	#[test]
+	fn every_kind() {
+		for (marker, kind) in [
+			("NOTE", "note"),
+			("TIP", "tip"),
+			("IMPORTANT", "important"),
+			("WARNING", "warning"),
+			("CAUTION", "caution"),
+			("DANGER", "danger"),
+			("warning", "warning"),
+		] {
+			assert_eq!(
+				on(&format!("> [!{marker}]\n> body")),
+				doc(&[alert(kind, &[paragraph(&[text("body")])])]),
+				"{marker}"
+			);
+		}
+	}
+
+	#[test]
+	fn text_may_follow_the_marker() {
+		assert_eq!(on("> [!WARNING] Careful here"), doc(&[alert("warning", &[paragraph(&[text("Careful here")])])]));
+		assert_eq!(on("> [!TIP]  First\n> second"), doc(&[alert("tip", &[paragraph(&[text("First\nsecond")])])]));
+		assert_eq!(on("> [!NOTE]"), doc(&[alert("note", &[])]));
+	}
+
+	#[test]
+	fn the_body_is_markdown() {
+		assert_eq!(
+			on("> [!NOTE]\n> **a** [b](https://x.com)\n>\n> - c\n> ```\n> d\n> ```"),
+			doc(&[alert(
+				"note",
+				&[
+					paragraph(&[
+						node("bold", &[text("a")]),
+						text(" "),
+						r#"{"type":"link","value":{"type":"masked","value":{"url":"https://x.com","content":[{"type":"text","value":"b"}]}}}"#.into()
+					]),
+					r#"{"type":"empty"}"#.into(),
+					r#"{"type":"list","value":{"ordered":false,"start":null,"items":[[{"type":"paragraph","value":[{"type":"text","value":"c"}]}]]}}"#.into(),
+					paragraph(&[r#"{"type":"codeBlock","value":{"lang":null,"content":"d"}}"#.into()])
+				]
+			)])
+		);
+	}
+
+	#[test]
+	fn anything_else_stays_a_quote() {
+		for input in
+			["> [!NOPE]\n> a", "> [!NOTE]a", "> [NOTE]\n> a", "> a\n> [!NOTE]", "> [!NOTE ]\n> a", ">>> [!NOTE]\na"]
+		{
+			assert!(!on(input).contains(r#""type":"alert""#), "{input:?}: {}", on(input));
+		}
+		assert_eq!(on("[!NOTE] a"), doc(&[paragraph(&[text("[!NOTE] a")])]));
 	}
 }

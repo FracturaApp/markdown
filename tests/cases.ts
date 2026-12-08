@@ -15,4 +15,6 @@ export const CASES = [
 	"𝔘𝔫𝔦𝔠𝔬𝔡𝔢 **𝔟𝔬𝔩𝔡** 😀\n> 😀 *é*",
 	"| a | **é** | c |\n|:--|:-:|--:|\n| 1 | `x\\|y` |\n| | 😀 | 3 | 4\nafter",
 	"> h | 😀\n> -|-\n> x | y",
+	'![é **x**](attachment://a.png "t") [![b](attachment://b)](https://x.com)\n- ![](attachment://c)',
+	"> [!WARNING] Careful **é**\n> - a\n\n> [!note]\n> ![x](attachment://x)",
 ];

@@ -68,6 +68,12 @@ export interface TimestampNode extends Positioned {
 	value: { timestamp: number; format: TimestampFormat };
 }
 
+/** `![alt](url)`, with the source as written: the renderer decides what it may load. */
+export interface ImageNode extends Positioned {
+	type: "image";
+	value: { url: string; alt: string };
+}
+
 /** A node produced by a custom rule. `captures[0]` is the whole match. */
 export interface CustomNode extends Positioned {
 	type: "custom";
@@ -83,6 +89,7 @@ export type InlineNode =
 	| MentionNode
 	| EmojiNode
 	| TimestampNode
+	| ImageNode
 	| CustomNode;
 
 export interface ParagraphNode extends Positioned {
@@ -126,6 +133,14 @@ export interface TableNode extends Positioned {
 	value: { align: TableAlign[]; header: InlineNode[][]; rows: InlineNode[][][] };
 }
 
+export type AlertKind = "note" | "tip" | "important" | "warning" | "caution" | "danger";
+
+/** A quote opening with `[!NOTE]` and the like. */
+export interface AlertNode extends Positioned {
+	type: "alert";
+	value: { kind: AlertKind; content: BlockNode[] };
+}
+
 export type BlockNode =
 	| ParagraphNode
 	| HeadingNode
@@ -133,6 +148,7 @@ export type BlockNode =
 	| BlockQuoteNode
 	| ListNode
 	| TableNode
+	| AlertNode
 	| EmptyNode
 	| CustomNode;
 
@@ -157,12 +173,17 @@ export const FEATURES = [
 	"timestamps",
 	"customRules",
 	"tables",
+	"images",
+	"alerts",
 ] as const;
+
+/** Features that are off unless a parse turns them on. */
+export const OPT_IN_FEATURES: readonly Feature[] = ["images", "alerts"];
 
 export type Feature = (typeof FEATURES)[number];
 
 export interface ParseOptions {
-	/** Syntax to switch off (`false`); everything is on by default. */
+	/** Syntax to switch off (`false`) or on (`true`); all but `OPT_IN_FEATURES` is on by default. */
 	features?: Partial<Record<Feature, boolean>>;
 	/** Attach `span` source positions to every node. */
 	positions?: boolean;

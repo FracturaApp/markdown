@@ -359,6 +359,29 @@ const pickDocumentSection = weighted<(random: Random) => string>([
 
 const documentSection = (random: Random) => pickDocumentSection(random)(random);
 
+const ALERT_MARKERS = ["NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION", "DANGER"];
+
+/** Patch notes: document sections between images and alerts, the opt-in syntax announcements turn on. */
+const announcement = (random: Random, targetBytes: number) => {
+	const sections: string[] = [];
+	let bytes = 0;
+
+	while (bytes < targetBytes) {
+		const roll = random.int(0, 9);
+		const section =
+			roll < 2
+				? `![${words(random, 0, 5)}](attachment://${identifier(random)}.png)`
+				: roll < 4
+					? `> [!${random.pick(ALERT_MARKERS)}]\n${quoteLines(random, random.int(1, 4), 0.1)}`
+					: documentSection(random);
+
+		sections.push(section);
+		bytes += Buffer.byteLength(section) + 2;
+	}
+
+	return sections.join("\n\n");
+};
+
 const chatLong = (random: Random) => {
 	const target = random.int(1024, 4096);
 	let message = documentSection(random);
@@ -475,6 +498,9 @@ const PATHOLOGICAL: ReadonlyArray<readonly [string, (bytes: number) => string]> 
 	["zwj-chains", (bytes) => repeatTo("👨\u200d", bytes)],
 	["mixed", (bytes) => repeatTo("**a _b ~~c ||d `e [f](g <@1 ", bytes)],
 	["newlines", (bytes) => repeatTo("\n", bytes)],
+	["image-starts", (bytes) => repeatTo("![", bytes)],
+	["image-sources", (bytes) => repeatTo("![a](", bytes)],
+	["alert-lines", (bytes) => repeatTo("> [!NOTE] a\n", bytes)],
 ];
 
 /** The quick corpus keeps every corpus name but is about a tenth of the size. */
@@ -510,6 +536,11 @@ const generateAll = (quick: boolean): Array<{ name: string; group: CorpusGroup; 
 			group: "document" as const,
 			records: [document(documentRandom, bytes)],
 		})),
+		{
+			name: "announcement-100k",
+			group: "document",
+			records: [announcement(createRandom(0x5eed_0005), quick ? 10_000 : 100_000)],
+		},
 		{ name: "dense", group: "dense", records: [dense(denseRandom, smallBytes)] },
 		...PATHOLOGICAL.map(([name, build]) => ({
 			name: `path-${name}`,

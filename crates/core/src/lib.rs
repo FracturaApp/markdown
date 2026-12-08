@@ -4,7 +4,8 @@
 //! paragraphs, headings (`#`–`###`), subtext (`-#`), quotes (`>`, `>>>`),
 //! lists and blank lines; the inline phase parses each block's content for
 //! formatting (`**bold**`, `*italic*`, `__underline__`, `~~strike~~`,
-//! `||spoiler||`), code, links, mentions, emoji and timestamps. Every
+//! `||spoiler||`), code, links, mentions, emoji and timestamps. Images
+//! (`![alt](url)`) and alerts (`> [!NOTE]`) are opt-in features. Every
 //! construct decides what may appear inside it, so `-# ### hi` is subtext
 //! containing the text `### hi`.
 //!
@@ -36,7 +37,7 @@ mod rules;
 mod session;
 mod tables;
 
-pub use ast::{Children, Document, LinkKind, MentionKind, NodeData, NodeKind, NodeRef};
+pub use ast::{AlertKind, Children, Document, LinkKind, MentionKind, NodeData, NodeKind, NodeRef};
 pub use encode::{BINARY_MAGIC, BinaryOutput, NO_STRING, OffsetUnit};
 pub use options::{Features, Options};
 pub use parser::{Parser, ParserBuilder};

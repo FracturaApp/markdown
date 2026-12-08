@@ -1,7 +1,7 @@
 //! Adversarial input: random syntax soup must never panic or produce spans
 //! outside the input, and known worst cases must scale linearly.
 
-use fractura_markdown::{BinaryOutput, NodeRef, OffsetUnit, Options, Parser};
+use fractura_markdown::{BinaryOutput, Features, NodeRef, OffsetUnit, Options, Parser};
 use std::time::{Duration, Instant};
 
 struct Rng(u64);
@@ -85,6 +85,11 @@ const PIECES: &[&str] = &[
 	":-:|",
 	"\\|",
 	" | ",
+	"![",
+	"](attachment://x)",
+	"> [!NOTE]",
+	"> [!tip] ",
+	"[!DANGER]",
 ];
 
 fn soup(rng: &mut Rng, pieces: usize) -> String {
@@ -124,6 +129,7 @@ fn random_soup_never_panics_and_keeps_spans_inside_the_input() {
 			inline_only: round % 7 == 0,
 			max_inline_depth: 1 + (round % 40) as u16,
 			positions: true,
+			features: if round % 2 == 0 { Features::ALL } else { Features::DEFAULT },
 			..Options::default()
 		};
 		let doc = parser.parse(&input, &options);
@@ -182,7 +188,7 @@ fn self_nesting_custom_rules_stop_at_the_depth_limit() {
 
 fn time_parse(parser: &Parser, input: &str) -> Duration {
 	let started = Instant::now();
-	let doc = parser.parse(input, &Options::default());
+	let doc = parser.parse(input, &Options { features: Features::ALL, ..Options::default() });
 
 	std::hint::black_box(doc.node_count());
 	started.elapsed()
@@ -256,6 +262,13 @@ fn worst_cases_scale_linearly() {
 		("tables", "a|b\n-|-\n1|2\n\n"),
 		("table rows", "a|b\n-|-\n"),
 		("escaped pipes", "\\|"),
+		("image starts", "!["),
+		("unclosed image alts", "![a"),
+		("unclosed image sources", "![a](b"),
+		("images in image sources", "![a]("),
+		("images", "![a](attachment://x) "),
+		("alert lines", "> [!NOTE] a\n"),
+		("alerts", "> [!NOTE]\n> a\n\n"),
 	] {
 		assert_linear(name, pattern);
 	}

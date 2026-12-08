@@ -292,6 +292,9 @@ const renderInlineNode = (node: InlineNode): Node => {
 
 			return tag("span", "timestamp", text);
 		}
+		case "image": {
+			return tag("span", "chip", `image ${node.value.alt ? `"${node.value.alt}" ` : ""}${node.value.url}`);
+		}
 		case "custom": {
 			const custom = tag("span", "custom-node");
 
@@ -337,6 +340,14 @@ const renderBlocks = (blocks: readonly BlockNode[], parent: HTMLElement) => {
 
 				renderBlocks(block.value, quote);
 				parent.append(quote);
+				break;
+			}
+			case "alert": {
+				const alert = tag("blockquote", `alert alert-${block.value.kind}`);
+
+				alert.append(tag("strong", undefined, block.value.kind.toUpperCase()));
+				renderBlocks(block.value.content, alert);
+				parent.append(alert);
 				break;
 			}
 			case "list": {

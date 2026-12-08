@@ -110,6 +110,8 @@ const RESERVED_NAMES: &[&str] = &[
 	"listItem",
 	"empty",
 	"custom",
+	"image",
+	"alert",
 ];
 /// Custom delimiters take slots after the four built-in ones in a `u8`.
 const MAX_DELIMITERS: usize = 64;

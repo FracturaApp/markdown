@@ -28,12 +28,18 @@ impl Features {
 	pub const CUSTOM_RULES: Features = Features(1 << 17);
 	/// Pipe tables with a `---` delimiter row.
 	pub const TABLES: Features = Features(1 << 18);
+	/// `![alt](source)` images. Opt-in: not in [`Features::DEFAULT`].
+	pub const IMAGES: Features = Features(1 << 19);
+	/// `> [!NOTE]` alerts: a quote whose first line names its kind. Opt-in: not in [`Features::DEFAULT`].
+	pub const ALERTS: Features = Features(1 << 20);
 
 	pub const NONE: Features = Features(0);
-	pub const ALL: Features = Features((1 << 19) - 1);
+	pub const ALL: Features = Features((1 << 21) - 1);
+	/// Everything but the opt-in syntax: what a parse gets unless it asks for more.
+	pub const DEFAULT: Features = Features::ALL.without(Features::IMAGES).without(Features::ALERTS);
 
 	/// Feature names in bit order, as used by the FFI and JS options.
-	pub const NAMES: [&'static str; 19] = [
+	pub const NAMES: [&'static str; 21] = [
 		"headings",
 		"subtext",
 		"lists",
@@ -53,6 +59,8 @@ impl Features {
 		"timestamps",
 		"customRules",
 		"tables",
+		"images",
+		"alerts",
 	];
 
 	pub const fn from_bits(bits: u32) -> Features {
@@ -81,7 +89,7 @@ impl Features {
 
 impl Default for Features {
 	fn default() -> Features {
-		Features::ALL
+		Features::DEFAULT
 	}
 }
 
@@ -104,7 +112,7 @@ pub struct Options {
 impl Default for Options {
 	fn default() -> Options {
 		Options {
-			features: Features::ALL,
+			features: Features::DEFAULT,
 			inline_only: false,
 			max_list_depth: 10,
 			max_inline_depth: 32,

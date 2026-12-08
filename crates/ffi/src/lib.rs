@@ -11,7 +11,7 @@ use std::cell::RefCell;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 /// Bumped whenever the exported functions or the binary format change.
-pub const ABI_VERSION: u32 = 2;
+pub const ABI_VERSION: u32 = 3;
 
 pub const FLAG_INLINE_ONLY: u32 = 1 << 0;
 pub const FLAG_POSITIONS: u32 = 1 << 1;

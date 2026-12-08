@@ -6,13 +6,16 @@
  */
 import { blockCount, decodeBlock, decodeDocument } from "./decode";
 import { recordParse } from "./stats";
-import { type BlockNode, FEATURES, type InlineNode, type ParseOptions, type RuleSpec } from "./types";
+import { type BlockNode, FEATURES, type InlineNode, OPT_IN_FEATURES, type ParseOptions, type RuleSpec } from "./types";
 
 const FLAG_INLINE_ONLY = 1 << 0;
 
 export const FLAG_POSITIONS = 1 << 1;
 export const UNIT_UTF16 = 1 << 3;
-const ALL_FEATURES = (1 << FEATURES.length) - 1;
+const DEFAULT_FEATURES = OPT_IN_FEATURES.reduce(
+	(bits, feature) => bits & ~(1 << FEATURES.indexOf(feature)),
+	(1 << FEATURES.length) - 1,
+);
 
 interface ParseBuffers {
 	words: Uint32Array;
@@ -32,12 +35,16 @@ export interface ParserHandle {
 export type CreateHandle = (rules: string) => ParserHandle;
 
 const featureBits = (features: ParseOptions["features"]) => {
-	let bits = ALL_FEATURES;
+	let bits = DEFAULT_FEATURES;
 
 	if (features) {
 		for (let index = 0; index < FEATURES.length; index++) {
-			if (features[FEATURES[index]!] === false) {
+			const enabled = features[FEATURES[index]!];
+
+			if (enabled === false) {
 				bits &= ~(1 << index);
+			} else if (enabled === true) {
+				bits |= 1 << index;
 			}
 		}
 	}

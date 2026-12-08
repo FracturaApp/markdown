@@ -16,6 +16,9 @@ import { CASES } from "./cases";
 
 const wasmPath = join(import.meta.dir, "../dist/parser.wasm");
 
+/** The opt-in features on, so every construct is compared with the reference, which parses with all of them. */
+const EVERYTHING = { features: { images: true, alerts: true } };
+
 interface RawExports {
 	memory: WebAssembly.Memory;
 	fmd_alloc(length: number): number;
@@ -70,8 +73,8 @@ beforeAll(async () => {
 
 describe("binary decoding matches the Rust JSON encoder", () => {
 	test.each(CASES)("%j", (content) => {
-		expect(parse(content)).toEqual(referenceJson(content) as never);
-		expect(parse(content, { positions: true })).toEqual(referenceJson(content, [], true) as never);
+		expect(parse(content, EVERYTHING)).toEqual(referenceJson(content) as never);
+		expect(parse(content, { ...EVERYTHING, positions: true })).toEqual(referenceJson(content, [], true) as never);
 	});
 
 	test("custom rules", () => {
@@ -115,6 +118,9 @@ describe("binary decoding matches the Rust JSON encoder", () => {
 			"|",
 			"-|-",
 			":-:",
+			"![",
+			"](attachment://x)",
+			"> [!NOTE] ",
 		];
 		let seed = 7;
 
@@ -126,7 +132,7 @@ describe("binary decoding matches the Rust JSON encoder", () => {
 				content += pieces[seed % pieces.length];
 			}
 
-			expect(parse(content, { positions: true })).toEqual(referenceJson(content, [], true) as never);
+			expect(parse(content, { ...EVERYTHING, positions: true })).toEqual(referenceJson(content, [], true) as never);
 		}
 	});
 });
@@ -147,6 +153,34 @@ describe("api", () => {
 	test("features can be switched off", () => {
 		expect(parse("**a** <@1>", { features: { bold: false, mentions: false } })).toEqual([
 			{ type: "paragraph", value: [{ type: "text", value: "**a** <@1>" }] },
+		]);
+	});
+
+	test("images and alerts are opt-in", () => {
+		const content = "> [!TIP] Hi\n> ![a](attachment://x)";
+
+		expect(parse(content)).toEqual([
+			{
+				type: "blockQuote",
+				value: [{ type: "paragraph", value: [{ type: "text", value: "[!TIP] Hi\n![a](attachment://x)" }] }],
+			},
+		]);
+		expect(parse(content, EVERYTHING)).toEqual([
+			{
+				type: "alert",
+				value: {
+					kind: "tip",
+					content: [
+						{
+							type: "paragraph",
+							value: [
+								{ type: "text", value: "Hi\n" },
+								{ type: "image", value: { url: "attachment://x", alt: "a" } },
+							],
+						},
+					],
+				},
+			},
 		]);
 	});
 

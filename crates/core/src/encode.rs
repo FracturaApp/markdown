@@ -12,6 +12,8 @@
 //! index    after the nodes: the word offset of each top-level block
 //! node     tag | aux << 8 | flags << 24, [start, end, innerStart, innerEnd], payload
 //! string   offset, length            (offset NO_STRING when absent)
+//! image    url string, then alt string
+//! alert    the kind in aux, then a list of blocks
 //! numbers  timestamps as negative flag, low word, high word; list starts as one word
 //! list     count, then that many nodes
 //! table    alignment string (`l`, `c`, `r` or `-` per column), then a list of
@@ -21,7 +23,7 @@
 
 use crate::ast::{
 	Document, EMOJI_UNICODE, FLAG_ANIMATED, FLAG_HAS_CONTENT, FLAG_HAS_LANG, FLAG_ORDERED, LinkKind, MentionKind,
-	NodeKind, RawNode, Span, link_kind, mention_kind,
+	NodeKind, RawNode, Span, alert_kind, link_kind, mention_kind,
 };
 use crate::chars::utf16_len;
 use crate::json::write_string;
@@ -358,6 +360,20 @@ impl Document {
 
 				out.push('}');
 			}
+			NodeKind::Image => {
+				out.push_str(",\"value\":{\"url\":");
+				write_string(out, text(node.a));
+				out.push_str(",\"alt\":");
+				write_string(out, text(node.inner));
+				out.push('}');
+			}
+			NodeKind::Alert => {
+				out.push_str(",\"value\":{\"kind\":");
+				write_string(out, alert_kind(node.aux).name());
+				out.push_str(",\"content\":");
+				self.json_nodes(out, Some(first), offsets);
+				out.push('}');
+			}
 			NodeKind::Heading => {
 				out.push_str(&format!(",\"value\":{{\"level\":{},\"content\":", node.aux));
 				self.json_nodes(out, Some(first), offsets);
@@ -616,6 +632,10 @@ impl Document {
 					out.string(text(node.a), unit);
 					open_children(out, &mut open_lists);
 				}
+				NodeKind::Image => {
+					out.string(text(node.a), unit);
+					out.string(text(node.inner), unit);
+				}
 				NodeKind::Empty | NodeKind::ListItem | NodeKind::TableRow | NodeKind::TableCell => {}
 				NodeKind::Bold
 				| NodeKind::Italic
@@ -625,7 +645,8 @@ impl Document {
 				| NodeKind::Paragraph
 				| NodeKind::Heading
 				| NodeKind::Subtext
-				| NodeKind::BlockQuote => open_children(out, &mut open_lists),
+				| NodeKind::BlockQuote
+				| NodeKind::Alert => open_children(out, &mut open_lists),
 			}
 
 			index = group_end;

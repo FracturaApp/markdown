@@ -1,7 +1,9 @@
 //! Block structure.
 //!
 //! Lines are classified in order: custom block rules, blank lines, quotes
-//! (`> ` lines, or `>>> ` for the rest of the message), headings (`#`–`###`),
+//! (`> ` lines, or `>>> ` for the rest of the message; with alerts on, a `> `
+//! quote opening with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`,
+//! `[!CAUTION]` or `[!DANGER]` is an alert), headings (`#`–`###`),
 //! subtext (`-# `), list items (`-`, `*`, `1.`), tables, and paragraphs.
 //! Headings, subtext and table cells hold inline content only, so block
 //! syntax inside them stays text. Quote and list item bodies are parsed
@@ -19,7 +21,7 @@
 //! syntax, except inside a code block: a ```` ``` ```` that opens on a line
 //! keeps every following line in the paragraph until it closes.
 
-use crate::ast::{FLAG_HAS_CONTENT, FLAG_ORDERED, NodeKind, RawNode, Span};
+use crate::ast::{AlertKind, FLAG_HAS_CONTENT, FLAG_ORDERED, NodeKind, RawNode, Span};
 use crate::chars::{find_short, is_blank, skip_blanks, skip_byte, skip_digits};
 use crate::inline::RegionFences;
 use crate::options::Features;
@@ -223,15 +225,58 @@ impl Session<'_> {
 		}
 
 		let content = self.join_segments(&segments);
-		let quote = self.open_block(NodeKind::BlockQuote, first_line, content);
+		let (kind, aux, body_start) = match self.alert_marker(content.start as usize, content.end as usize) {
+			Some((alert, body_start)) => (NodeKind::Alert, alert as u16, body_start),
+			None => (NodeKind::BlockQuote, 0, content.start as usize),
+		};
+		let quote = self.open_block(kind, first_line, Span::new(body_start, content.end as usize));
 
-		self.parse_blocks(
-			content.start as usize,
-			content.end as usize,
-			Context { quotes: false, rest_quote: false, ..context },
-		);
+		self.nodes[quote].aux = aux;
+		self.parse_blocks(body_start, content.end as usize, Context { quotes: false, rest_quote: false, ..context });
 		self.close_block(quote, last_end);
 		line_start
+	}
+
+	/// `[!NOTE]` (any case) opening a quote, then the end of the line or a blank and the first line's text. Returns
+	/// the kind and where the alert's body starts.
+	fn alert_marker(&self, start: usize, end: usize) -> Option<(AlertKind, usize)> {
+		if !self.options.features.contains(Features::ALERTS) {
+			return None;
+		}
+
+		let src = self.store.bytes();
+
+		if !src[start..end].starts_with(b"[!") {
+			return None;
+		}
+
+		let name_start = start + 2;
+		let name_end = name_start + src[name_start..end].iter().take_while(|byte| byte.is_ascii_alphabetic()).count();
+
+		if name_end >= end || src[name_end] != b']' {
+			return None;
+		}
+
+		let alert = AlertKind::ALL
+			.into_iter()
+			.find(|alert| alert.name().as_bytes().eq_ignore_ascii_case(&src[name_start..name_end]))?;
+		let after = name_end + 1;
+
+		if after == end {
+			return Some((alert, end));
+		}
+
+		if src[after] == b'\n' {
+			return Some((alert, after + 1));
+		}
+
+		if !is_blank(src[after]) {
+			return None;
+		}
+
+		let text_start = skip_blanks(src, after, end);
+
+		Some((alert, if text_start < end && src[text_start] == b'\n' { text_start + 1 } else { text_start }))
 	}
 
 	/// Lines as one contiguous range, copying them into a derived buffer

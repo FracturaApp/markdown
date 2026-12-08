@@ -6,7 +6,7 @@
 //! `FMD_BENCH_TIME_MS` / `FMD_BENCH_WARMUP_MS` (per corpus and mode) and
 //! `FMD_BENCH_CORPORA` (comma-separated names to run).
 
-use fractura_markdown::{BinaryOutput, Document, OffsetUnit, Options, Parser};
+use fractura_markdown::{BinaryOutput, Document, Features, OffsetUnit, Options, Parser};
 use std::fmt::Write as _;
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
@@ -86,8 +86,13 @@ struct Samples {
 	encode: Vec<u64>,
 }
 
+/// Every feature, opt-in ones included, as the WASM lane parses with.
+fn all_features() -> Options {
+	Options { features: Features::ALL, ..Options::default() }
+}
+
 fn measure(parser: &Parser, inputs: &[String], mode: Mode, budget: Duration, warmup: Duration) -> Samples {
-	let options = Options::default();
+	let options = all_features();
 	let mut doc = Document::default();
 	let mut binary = BinaryOutput::default();
 	let mut run = |input: &str, samples: Option<&mut Samples>| {
@@ -251,7 +256,7 @@ fn main() {
 		let mut binary_bytes = 0;
 
 		for input in &corpus.inputs {
-			parser.parse_into(input, &Options::default(), &mut doc);
+			parser.parse_into(input, &all_features(), &mut doc);
 			doc.encode_binary(input, OffsetUnit::Utf16, false, &mut binary);
 			nodes += doc.node_count();
 			binary_bytes += binary.words.len() * 4 + binary.strings.len();

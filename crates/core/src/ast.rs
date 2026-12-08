@@ -49,6 +49,7 @@ pub enum NodeKind {
 	Emoji = 10,
 	Timestamp = 11,
 	Custom = 12,
+	Image = 13,
 	Paragraph = 20,
 	Heading = 21,
 	Subtext = 22,
@@ -60,6 +61,7 @@ pub enum NodeKind {
 	Table = 28,
 	TableRow = 29,
 	TableCell = 30,
+	Alert = 31,
 }
 
 impl NodeKind {
@@ -79,6 +81,7 @@ impl NodeKind {
 			NodeKind::Emoji => "emoji",
 			NodeKind::Timestamp => "timestamp",
 			NodeKind::Custom | NodeKind::CustomBlock => "custom",
+			NodeKind::Image => "image",
 			NodeKind::Paragraph => "paragraph",
 			NodeKind::Heading => "heading",
 			NodeKind::Subtext => "subtext",
@@ -89,6 +92,7 @@ impl NodeKind {
 			NodeKind::Table => "table",
 			NodeKind::TableRow => "tableRow",
 			NodeKind::TableCell => "tableCell",
+			NodeKind::Alert => "alert",
 		}
 	}
 }
@@ -141,6 +145,45 @@ impl MentionKind {
 			MentionKind::Command => "command",
 		}
 	}
+}
+
+/// An alert's kind, from its `[!KIND]` marker.
+#[repr(u16)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AlertKind {
+	Note = 0,
+	Tip = 1,
+	Important = 2,
+	Warning = 3,
+	Caution = 4,
+	Danger = 5,
+}
+
+impl AlertKind {
+	/// Every kind, in `aux` order.
+	pub const ALL: [AlertKind; 6] = [
+		AlertKind::Note,
+		AlertKind::Tip,
+		AlertKind::Important,
+		AlertKind::Warning,
+		AlertKind::Caution,
+		AlertKind::Danger,
+	];
+
+	pub fn name(self) -> &'static str {
+		match self {
+			AlertKind::Note => "note",
+			AlertKind::Tip => "tip",
+			AlertKind::Important => "important",
+			AlertKind::Warning => "warning",
+			AlertKind::Caution => "caution",
+			AlertKind::Danger => "danger",
+		}
+	}
+}
+
+pub(crate) fn alert_kind(aux: u16) -> AlertKind {
+	AlertKind::ALL.get(aux as usize).copied().unwrap_or(AlertKind::Note)
 }
 
 pub(crate) const EMOJI_UNICODE: u16 = 0;
@@ -269,6 +312,11 @@ pub enum NodeData<'a> {
 		captures: Vec<Option<&'a str>>,
 		has_content: bool,
 	},
+	/// `![alt](url)`. The source is kept as written; the renderer decides what it may load.
+	Image {
+		alt: &'a str,
+		url: &'a str,
+	},
 	Paragraph,
 	Heading {
 		level: u8,
@@ -287,6 +335,10 @@ pub enum NodeData<'a> {
 	},
 	TableRow,
 	TableCell,
+	/// A quote marked `[!KIND]`; its blocks are its children.
+	Alert {
+		kind: AlertKind,
+	},
 }
 
 impl<'a> NodeRef<'a> {
@@ -347,6 +399,7 @@ impl<'a> NodeRef<'a> {
 				captures: doc.captures[raw.a.range()].iter().map(|&span| optional(span)).collect(),
 				has_content: raw.flags & FLAG_HAS_CONTENT != 0,
 			},
+			NodeKind::Image => NodeData::Image { alt: doc.text(raw.inner), url: doc.text(raw.a) },
 			NodeKind::Paragraph => NodeData::Paragraph,
 			NodeKind::Heading => NodeData::Heading { level: raw.aux as u8 },
 			NodeKind::Subtext => NodeData::Subtext,
@@ -357,6 +410,7 @@ impl<'a> NodeRef<'a> {
 			NodeKind::Table => NodeData::Table { align: doc.text(raw.a) },
 			NodeKind::TableRow => NodeData::TableRow,
 			NodeKind::TableCell => NodeData::TableCell,
+			NodeKind::Alert => NodeData::Alert { kind: alert_kind(raw.aux) },
 		}
 	}
 }
