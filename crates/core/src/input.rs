@@ -129,8 +129,10 @@ impl Store {
 		Span::new(self.pending_start, self.bytes.len())
 	}
 
-	/// Maps a store offset to a byte offset in the raw input.
-	fn resolve_byte(&self, mut offset: u32) -> u32 {
+	/// Maps a store offset to a byte offset in the raw input, and whether the byte stands in for none there.
+	fn resolve_byte(&self, mut offset: u32) -> (u32, bool) {
+		let mut synthetic = false;
+
 		loop {
 			let index = self.segments.partition_point(|segment| segment.store_start <= offset).saturating_sub(1);
 			let segment = self.segments[index];
@@ -140,8 +142,10 @@ impl Store {
 				segment.origin + (offset - segment.store_start).min(segment.len)
 			};
 
+			synthetic |= segment.synthetic;
+
 			if segment.origin_is_raw {
-				return target;
+				return (target, synthetic);
 			}
 
 			offset = target;
@@ -150,10 +154,17 @@ impl Store {
 
 	/// Maps a span to a byte range in the raw input. Ends resolve through the
 	/// last included byte so a span ending where the next derived buffer
-	/// begins stays inside its own buffer.
+	/// begins stays inside its own buffer; a synthetic last byte ends at the
+	/// position it stands in for, which may start a multi-byte char.
 	pub(crate) fn resolve_range(&self, span: Span) -> core::ops::Range<usize> {
-		let start = self.resolve_byte(span.start);
-		let end = if span.end > span.start { self.resolve_byte(span.end - 1) + 1 } else { start };
+		let (start, _) = self.resolve_byte(span.start);
+		let end = if span.end > span.start {
+			let (last, synthetic) = self.resolve_byte(span.end - 1);
+
+			if synthetic { last } else { last + 1 }
+		} else {
+			start
+		};
 
 		start as usize..end.max(start) as usize
 	}
@@ -188,5 +199,22 @@ mod tests {
 
 		assert_eq!(store.text(derived), "y\nzz");
 		assert_eq!(store.resolve_range(Span::new(derived.start as usize + 2, derived.end as usize)), 4..6);
+	}
+
+	#[test]
+	fn a_synthetic_byte_before_a_multi_byte_char_ends_on_its_boundary() {
+		let mut store = Store::default();
+
+		store.load("a\n é");
+		store.begin();
+		store.copy(0, 1);
+		store.synthesize(b"\n", 3);
+		store.copy(3, 5);
+
+		let derived = store.finish();
+
+		assert_eq!(store.text(derived), "a\né");
+		assert_eq!(store.resolve_range(Span::new(derived.start as usize + 1, derived.start as usize + 2)), 3..3);
+		assert_eq!(store.resolve_range(Span::new(derived.start as usize + 1, derived.end as usize)), 3..5);
 	}
 }
