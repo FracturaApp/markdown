@@ -23,5 +23,6 @@ parse("**hi** <@1>");
 | ------------------------- | ----------------------------------------------------------------------------------------------- |
 | `@fractura/markdown`      | The WebAssembly module, for browsers and anything else.                                         |
 | `@fractura/markdown/node` | The prebuilt addon for Node, Bun and Electron, falling back to WebAssembly where there is none. |
+| `@fractura/markdown/core` | `bindParser` over a parser handle of your own, with the same types and decoding.                |
 
 The dialect, the node types, options, features and custom rules are documented at https://github.com/FracturaApp/markdown
